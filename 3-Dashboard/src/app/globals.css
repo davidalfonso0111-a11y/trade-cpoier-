@@ -425,3 +425,30 @@ textarea { resize: vertical; }
 .toren-label { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(232,192,102,.35); background: rgba(14,12,9,.78); backdrop-filter: blur(6px); white-space: nowrap; font-size: 12px; box-shadow: 0 0 18px rgba(232,192,102,.18); }
 .toren-label strong { font-size: 14px; }
 @media (max-width: 640px) { .toren-wrap { height: 420px; } }
+
+/* ----- syncer ----- */
+.syncer { display: flex; flex-direction: column; gap: 14px; }
+.syncer-kop .toggle-box { width: auto; max-width: 340px; }
+.syncer-tegels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.syncer-tegel { border: 1px solid var(--lijn); background: rgba(255, 240, 200, 0.03); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.syncer-groot { font-family: var(--serif); font-size: 22px; font-weight: 560; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.syncer-klein { font-size: 12.5px; }
+.syncer-tabel { border: 1px solid var(--lijn); border-radius: 16px; overflow: hidden; }
+.syncer-rij { display: grid; grid-template-columns: 1.6fr 0.8fr 1fr 1.1fr; gap: 10px; padding: 10px 14px; align-items: center; font-variant-numeric: tabular-nums; }
+.syncer-rij + .syncer-rij { border-top: 1px solid var(--lijn); }
+.syncer-hoofd { color: var(--zacht); font-size: 13px; background: rgba(255, 240, 200, 0.04); }
+.syncer-naam { font-weight: 560; overflow-wrap: anywhere; }
+.syncer-sub { margin: 4px 0 0; }
+.syncer-lijst { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.syncer-item { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--lijn); background: rgba(255, 240, 200, 0.03); border-radius: 14px; padding: 11px 14px; transition: border-color 0.2s, background 0.2s; }
+.syncer-item:hover { border-color: var(--lijn-sterk); background: rgba(232, 192, 102, 0.07); }
+.syncer-titel { font-weight: 560; }
+.syncer-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.syncer-chips .chip { padding: 3px 10px; font-size: 12.5px; }
+.syncer-mis { border-color: rgba(210, 96, 76, 0.5); color: #f3b0a4; background: rgba(210, 96, 76, 0.1); }
+.syncer-leeg-uitleg { display: block; margin-top: 6px; font-size: 13.5px; }
+@media (max-width: 720px) {
+  .syncer-tegels { grid-template-columns: 1fr 1fr; }
+  .syncer-rij { grid-template-columns: 1.4fr 0.7fr 1fr; }
+  .syncer-rij > :nth-child(4) { display: none; }
+}

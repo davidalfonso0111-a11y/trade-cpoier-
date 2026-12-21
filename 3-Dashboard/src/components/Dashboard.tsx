@@ -14,6 +14,7 @@ import { AddTrade } from "./AddTrade";
 import { Calendar } from "./Calendar";
 import { CoachPanel } from "./CoachPanel";
 import { ShareCard } from "./ShareCard";
+import { Syncer } from "./Syncer";
 import { TradeDrawer } from "./TradeDrawer";
 import { Btn } from "./ui/Btn";
 import { CountUp } from "./ui/CountUp";
@@ -264,6 +265,11 @@ function Binnen({ uid, token }: { uid: string; token: string }) {
       <section className="paneel glass toren-paneel">
         <div className="paneel-kop"><h2>Jouw toren</h2><span className="zacht">Elke account is een verdieping</span></div>
         {verdiepingen.length ? <Toren verdiepingen={verdiepingen} onSelect={kies} /> : <p className="leeg">Nog geen accounts met trades.</p>}
+      </section>
+
+      <section className="paneel glass syncer-paneel" aria-label="Syncer">
+        <div className="paneel-kop"><h2>Syncer</h2><span className="zacht">Wie kopieert jouw trades, en hoe snel</span></div>
+        <Syncer groepen={groepen} onKies={kies} />
       </section>
 
       <div className="rij-twee">
