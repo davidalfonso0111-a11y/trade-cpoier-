@@ -1,8 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useSyncer } from "@/lib/syncer";
 import { fmtDateShort, fmtTime, todayStr } from "@/lib/format";
-import type { Trade, TradeGroup } from "@/lib/types";
+import type { LivePos, Trade, TradeGroup } from "@/lib/types";
 import { Toggle } from "./ui/Toggle";
+import { SyncerInstellingen } from "./SyncerInstellingen";
+import { SyncerLive } from "./SyncerLive";
 
 // Het syncer-paneel leest niets extra uit je database. Het kijkt naar je trades:
 // komt dezelfde trade (zelfde instrument, richting en minuut) op meer accounts voor,
@@ -23,7 +26,7 @@ function fmtVertraging(v: number): string {
   return Math.round(v / 60000) + " min";
 }
 
-export function Syncer({ groepen, onKies }: { groepen: TradeGroup[]; onKies: (id: string) => void }) {
+function KopieOverzicht({ groepen, onKies }: { groepen: TradeGroup[]; onKies: (id: string) => void }) {
   const [alleenVandaag, setAlleenVandaag] = useState(false);
 
   const data = useMemo(() => {
@@ -123,6 +126,63 @@ export function Syncer({ groepen, onKies }: { groepen: TradeGroup[]; onKies: (id
         </>
       )}
       <p className="zacht klein-tekst">Dit komt uit je trades. De instellingen van de copier (testmodus, grootte, welke volgers) staan in het configbestand op je VPS.</p>
+    </div>
+  );
+}
+
+type Tab = "live" | "instellingen" | "kopieen";
+
+function sinds(ms: number | null): string {
+  if (ms == null) return "";
+  const s = Math.round(ms / 1000);
+  if (s < 5) return "net nu";
+  if (s < 90) return s + " sec geleden";
+  return Math.round(s / 60) + " min geleden";
+}
+
+export function Syncer({ groepen, trades, live, uid, verberg, onKies }: {
+  groepen: TradeGroup[]; trades: Trade[]; live: LivePos[]; uid: string; verberg: boolean; onKies: (id: string) => void;
+}) {
+  const sy = useSyncer(uid, true);
+  const [tab, setTab] = useState<Tab>("live");
+
+  // accounts en instrumenten die we uit je trades kennen
+  const accounts = useMemo(() => {
+    const s = new Set<string>();
+    trades.forEach((t) => { if (t.account) s.add(t.account); });
+    sy.status.rek?.forEach((x) => s.add(x.n));
+    if (sy.config.master) s.add(sy.config.master);
+    sy.config.volgers.forEach((v) => s.add(v.naam));
+    return [...s].sort();
+  }, [trades, sy.status.rek, sy.config.master, sy.config.volgers]);
+  const instrumenten = useMemo(() => {
+    const s = new Set<string>();
+    trades.forEach((t) => { if (t.instrument) s.add(t.instrument.split(" ")[0].toUpperCase()); });
+    return [...s];
+  }, [trades]);
+
+  const echt = sy.status.test === false;
+  return (
+    <div className="syncer-kader">
+      <div className="syncer-status" role="status">
+        <span className={"syncer-pil " + (sy.online ? "ok" : "uit")}>{sy.online ? "Copier verbonden" : sy.gezien ? "Copier offline" : "Nog niet gekoppeld"}</span>
+        {sy.online ? <span className={"syncer-pil " + (echt ? "live" : "test")}>{echt ? "Echte orders" : "Testmodus"}</span> : null}
+        {sy.gezien ? <span className="zacht">{sinds(sy.sindsMs)}</span> : null}
+        {sy.status.laatste ? <span className="zacht syncer-laatste">Laatste actie: {sy.status.laatste}</span> : null}
+      </div>
+      {sy.fout ? <div className="melding melding-fout" role="alert">{sy.fout}</div> : null}
+      <div className="chips syncer-tabs" role="tablist" aria-label="Syncer">
+        {([["live", "Live per account"], ["instellingen", "Instellingen"], ["kopieen", "Kopieën"]] as [Tab, string][]).map(([k, t]) => (
+          <button type="button" role="tab" aria-selected={tab === k} key={k} className={"chip" + (tab === k ? " aan" : "")} onClick={() => setTab(k)}>{t}</button>
+        ))}
+      </div>
+      {tab === "live" ? <SyncerLive trades={trades} live={live} status={sy.status} online={sy.online} master={sy.config.master} verberg={verberg} /> : null}
+      {tab === "instellingen" ? (
+        sy.geladen
+          ? <SyncerInstellingen opgeslagen={sy.config} accounts={accounts} instrumenten={instrumenten} geheim={sy.geheim} online={sy.online} gezien={sy.gezien} bewaar={sy.bewaar} />
+          : <p className="leeg">Even laden...</p>
+      ) : null}
+      {tab === "kopieen" ? <KopieOverzicht groepen={groepen} onKies={onKies} /> : null}
     </div>
   );
 }

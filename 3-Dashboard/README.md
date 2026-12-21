@@ -51,3 +51,7 @@ Alles staat in de omgevingsvariabelen (zie `.env.example`): naam van de app, je 
 - Goudboek is een logboek, geen financieel advies. De coach geeft nooit koop- of verkoopadvies.
 - Controleer de regels van je prop firm voor je een trade copier of bot gebruikt. Bij Tradeify mag kopiëren alleen tussen je eigen accounts, in dezelfde richting.
 - Jarvis gebruikt de spraakfuncties van je browser. Bij de eerste keer vraagt de browser om de microfoon toe te staan.
+
+## Syncer vanuit het dashboard bedienen
+
+Het paneel **Syncer** heeft drie tabbladen: live winst en verlies per account, de instellingen van de copier (testmodus, volgers, grootte, instrumenten, afronden) en een overzicht van gekopieerde trades. De instellingen werken alleen met een echte database: voer het volledige `supabase/schema.sql` uit. Daarna staat onder **Syncer > Instellingen > Koppel de copier** wat je in het configbestand van de copier zet. Zonder database zie je een demo die niets opslaat.

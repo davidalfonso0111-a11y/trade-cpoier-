@@ -26,6 +26,10 @@ using NinjaTrader.NinjaScript;
 // - Zelf een trade bedenken: zonder trade op het hoofdaccount gebeurt er niets.
 //
 // Instellingen staan in: Documenten\NinjaTrader 8\TradingSyncer.config.txt (wordt elke 10 seconden herlezen).
+// Wil je ze aanpassen vanuit het dashboard? Vul dan dashboard_url, dashboard_key en dashboard_geheim in (zie de handleiding).
+// Dan haalt de copier master, testmodus, afronden en de volgers op uit het dashboard, en meldt hij zijn status en de stand per account terug.
+// Zolang hij de instellingen uit het dashboard nog niet heeft, staat de testmodus altijd AAN. Met harde_max in het bestand zet je een grens
+// die het dashboard nooit kan overschrijden.
 // Zet 'testmodus=ja' om alleen mee te kijken zonder te handelen.
 namespace NinjaTrader.NinjaScript.AddOns
 {
@@ -43,6 +47,14 @@ namespace NinjaTrader.NinjaScript.AddOns
 			public int Max = 10;               // maximum aantal contracten open op dit account
 		}
 
+		private class Inst
+		{
+			public string Master = ""; public string Token = ""; public string Chat = ""; public string Afronden = "dichtbij";
+			public bool Test = true;
+			public string Url = ""; public string Key = ""; public string Geheim = ""; public int HardeMax = 0;
+			public List<Volger> Volgers = new List<Volger>();
+		}
+
 		private class Taak
 		{
 			public string Soort;               // "sluit" of "open"
@@ -57,6 +69,18 @@ namespace NinjaTrader.NinjaScript.AddOns
 		private string tgChat = "";
 		private string afronden = "dichtbij";   // dichtbij, omlaag, omhoog
 		private bool testmodus = true;
+		private string dashUrl = "";
+		private string dashKey = "";
+		private string dashGeheim = "";
+		private int hardeMax = 0;                       // 0 = geen harde grens
+		private string remoteTekst = "";                // laatste instellingen uit het dashboard
+		private volatile bool remoteNieuw;
+		private volatile bool ophalenBezig;
+		private DateTime laatsteOphalen = DateTime.MinValue;
+		private DateTime laatsteOphaalFout = DateTime.MinValue;
+		private bool dashboardActief;
+		private int meldingen;
+		private string laatsteActie = "";
 		private readonly List<Volger> volgers = new List<Volger>();
 		private string pad;
 		private DateTime configTijd = DateTime.MinValue;
@@ -141,6 +165,11 @@ namespace NinjaTrader.NinjaScript.AddOns
 				+ "# Telegram-melding als een kopie mislukt (optioneel). Token = van jouw eigen bot via @BotFather.\r\n"
 				+ "telegram_token=\r\n"
 				+ "telegram_chat=\r\n\r\n"
+				+ "# Instellingen aanpassen vanuit het dashboard? Vul deze drie regels in (staan in het dashboard onder Syncer > Koppel de copier).\r\n"
+				+ "# Dan komen master, testmodus, afronden en de volgers uit het dashboard. Tot dat gelukt is staat de testmodus altijd aan.\r\n"
+				+ "# dashboard_url=\r\n# dashboard_key=\r\n# dashboard_geheim=\r\n"
+				+ "# Harde grens voor het aantal contracten per volger, dat het dashboard nooit kan overschrijden (0 = geen grens)\r\n"
+				+ "harde_max=0\r\n\r\n"
 				+ "# Een regel per volger. modus = vast (vast aantal) of factor (vermenigvuldiger van het hoofdaccount).\r\n"
 				+ "# instrumenten leeg laten = alles kopieren. Anders bijvoorbeeld MNQ,NQ.\r\n"
 				+ "# max = hoeveel contracten dit account in totaal open mag hebben.\r\n"
@@ -162,6 +191,53 @@ namespace NinjaTrader.NinjaScript.AddOns
 			return standaard;
 		}
 
+		private Inst Parseer(string[] regels)
+		{
+			Inst r = new Inst();
+			foreach (string rauw in regels)
+			{
+				string x = Schoon(rauw);
+				if (x.Length == 0 || x.StartsWith("#")) continue;
+				int gelijk = x.IndexOf('=');
+				if (gelijk < 1) continue;
+				string sleutel = x.Substring(0, gelijk).Trim().ToLowerInvariant();
+				string waarde = x.Substring(gelijk + 1).Trim();
+				if (sleutel == "master") r.Master = waarde;
+				else if (sleutel == "telegram_token") r.Token = waarde;
+				else if (sleutel == "telegram_chat") r.Chat = waarde;
+				else if (sleutel == "afronden") r.Afronden = waarde.ToLowerInvariant();
+				else if (sleutel == "testmodus") r.Test = Ja(waarde);
+				else if (sleutel == "dashboard_url") r.Url = waarde.TrimEnd('/');
+				else if (sleutel == "dashboard_key") r.Key = waarde;
+				else if (sleutel == "dashboard_geheim") r.Geheim = waarde;
+				else if (sleutel == "harde_max") r.HardeMax = (int)Math.Max(0, Getal(waarde, 0));
+				else if (sleutel == "volger")
+				{
+					string[] delen = waarde.Split(';');
+					Volger v = new Volger();
+					v.Naam = Schoon(delen[0]);
+					for (int i = 1; i < delen.Length; i++)
+					{
+						int g = delen[i].IndexOf('=');
+						if (g < 1) continue;
+						string k = delen[i].Substring(0, g).Trim().ToLowerInvariant();
+						string w = delen[i].Substring(g + 1).Trim();
+						if (k == "aan") v.Aan = Ja(w);
+						else if (k == "modus") v.Vast = w.ToLowerInvariant() == "vast";
+						else if (k == "waarde") v.Waarde = Getal(w, 1);
+						else if (k == "max") v.Max = (int)Math.Max(1, Getal(w, 10));
+						else if (k == "instrumenten")
+						{
+							foreach (string i2 in w.Split(','))
+								if (Schoon(i2).Length > 0) v.Instrumenten.Add(Schoon(i2).ToUpperInvariant());
+						}
+					}
+					if (v.Naam.Length > 0) r.Volgers.Add(v);
+				}
+			}
+			return r;
+		}
+
 		private void LeesConfig(bool altijd)
 		{
 			try
@@ -170,57 +246,198 @@ namespace NinjaTrader.NinjaScript.AddOns
 				DateTime t = File.GetLastWriteTimeUtc(pad);
 				if (!altijd && t == configTijd) return;
 				configTijd = t;
-				string[] regels = File.ReadAllLines(pad, Encoding.UTF8);
-				string nMaster = ""; string nToken = ""; string nChat = ""; string nAfronden = "dichtbij"; bool nTest = true;
-				List<Volger> nieuw = new List<Volger>();
-				foreach (string rauw in regels)
+				Inst l = Parseer(File.ReadAllLines(pad, Encoding.UTF8));
+				Inst g = l;
+				bool dash = l.Url.StartsWith("https://") && l.Key.Length > 0 && l.Geheim.Length >= 40;
+				bool wachten = false;
+				if (dash)
 				{
-					string r = Schoon(rauw);
-					if (r.Length == 0 || r.StartsWith("#")) continue;
-					int gelijk = r.IndexOf('=');
-					if (gelijk < 1) continue;
-					string sleutel = r.Substring(0, gelijk).Trim().ToLowerInvariant();
-					string waarde = r.Substring(gelijk + 1).Trim();
-					if (sleutel == "master") nMaster = waarde;
-					else if (sleutel == "telegram_token") nToken = waarde;
-					else if (sleutel == "telegram_chat") nChat = waarde;
-					else if (sleutel == "afronden") nAfronden = waarde.ToLowerInvariant();
-					else if (sleutel == "testmodus") nTest = Ja(waarde);
-					else if (sleutel == "volger")
+					string rt;
+					lock (slot) { rt = remoteTekst; }
+					if (rt.Length > 0)
 					{
-						string[] delen = waarde.Split(';');
-						Volger v = new Volger();
-						v.Naam = Schoon(delen[0]);
-						for (int i = 1; i < delen.Length; i++)
-						{
-							int g = delen[i].IndexOf('=');
-							if (g < 1) continue;
-							string k = delen[i].Substring(0, g).Trim().ToLowerInvariant();
-							string w = delen[i].Substring(g + 1).Trim();
-							if (k == "aan") v.Aan = Ja(w);
-							else if (k == "modus") v.Vast = w.ToLowerInvariant() == "vast";
-							else if (k == "waarde") v.Waarde = Getal(w, 1);
-							else if (k == "max") v.Max = (int)Math.Max(1, Getal(w, 10));
-							else if (k == "instrumenten")
-							{
-								foreach (string i2 in w.Split(','))
-									if (Schoon(i2).Length > 0) v.Instrumenten.Add(Schoon(i2).ToUpperInvariant());
-							}
-						}
-						if (v.Naam.Length > 0 && v.Naam != nMaster) nieuw.Add(v);
+						g = Parseer(rt.Split('\n'));
+						g.Token = l.Token; g.Chat = l.Chat;
 					}
+					else
+					{
+						// de instellingen uit het dashboard zijn er nog niet: veilig blijven, niets kopieren
+						wachten = true;
+					}
+				}
+				List<Volger> nieuw = new List<Volger>();
+				foreach (Volger v in g.Volgers)
+				{
+					if (v.Naam == g.Master) continue;
+					if (l.HardeMax > 0 && v.Max > l.HardeMax) v.Max = l.HardeMax;
+					nieuw.Add(v);
 				}
 				lock (slot)
 				{
-					master = nMaster; tgToken = nToken; tgChat = nChat; afronden = nAfronden; testmodus = nTest;
+					master = g.Master; tgToken = g.Token; tgChat = g.Chat; afronden = g.Afronden;
+					testmodus = wachten ? true : g.Test;
+					dashUrl = dash ? l.Url : ""; dashKey = dash ? l.Key : ""; dashGeheim = dash ? l.Geheim : "";
+					hardeMax = l.HardeMax; dashboardActief = dash;
 					volgers.Clear(); volgers.AddRange(nieuw);
 				}
-				if (!altijd) Schrijf("TradingSyncer: instellingen herlezen. Volgers: " + nieuw.Count + ". Testmodus: " + (nTest ? "AAN" : "UIT"));
+				if (!altijd || remoteNieuw)
+					Schrijf("TradingSyncer: instellingen " + (dash && !wachten ? "uit het dashboard " : "") + "herlezen. Volgers: " + nieuw.Count + ". Testmodus: " + (testmodus ? "AAN" : "UIT")
+						+ (wachten ? " (wacht op instellingen uit het dashboard)" : ""));
 			}
 			catch (Exception ex)
 			{
 				Schrijf("TradingSyncer kon de instellingen niet lezen: " + ex.Message);
 			}
+		}
+
+		// ---------- dashboard: instellingen ophalen en status terugmelden ----------
+		private static string Esc(string s)
+		{
+			StringBuilder b = new StringBuilder();
+			foreach (char c in (s ?? ""))
+			{
+				if (c == '\\' || c == '"') { b.Append('\\'); b.Append(c); }
+				else if (c < ' ') b.Append(' ');
+				else b.Append(c);
+			}
+			return b.ToString();
+		}
+
+		private static long Cent(double d)
+		{
+			if (double.IsNaN(d) || double.IsInfinity(d)) return 0;
+			return (long)Math.Round(d * 100.0);
+		}
+
+		private string StatusJson()
+		{
+			StringBuilder b = new StringBuilder();
+			string m; bool test; int aantalVolgers; string laatste; int meld; bool dash;
+			List<string> namen = new List<string>();
+			lock (slot)
+			{
+				m = master; test = testmodus; aantalVolgers = volgers.Count; laatste = laatsteActie; meld = meldingen; dash = dashboardActief;
+				namen.Add(master);
+				foreach (Volger v in volgers) namen.Add(v.Naam);
+			}
+			b.Append("{\"v\":1,\"test\":" + (test ? "true" : "false") + ",\"master\":\"" + Esc(m) + "\",\"master_ok\":" + (masterRek != null ? "true" : "false")
+				+ ",\"volgers\":" + aantalVolgers + ",\"meldingen\":" + meld + ",\"laatste\":\"" + Esc(laatste) + "\",\"rek\":[");
+			bool eerste = true;
+			foreach (string n in namen)
+			{
+				if (n.Length == 0) continue;
+				Account a = Vind(n);
+				if (a == null) continue;
+				long r = 0, u = 0; int open = 0;
+				try { r = Cent(a.Get(AccountItem.RealizedProfitLoss, Currency.UsDollar)); } catch { }
+				try { u = Cent(a.Get(AccountItem.UnrealizedProfitLoss, Currency.UsDollar)); } catch { }
+				try
+				{
+					lock (a.Positions)
+					{
+						foreach (Position p in a.Positions)
+							if (p.MarketPosition != MarketPosition.Flat) open += p.Quantity;
+					}
+				}
+				catch { }
+				if (!eerste) b.Append(",");
+				eerste = false;
+				b.Append("{\"n\":\"" + Esc(n) + "\",\"r\":" + r + ",\"u\":" + u + ",\"p\":" + open + "}");
+			}
+			b.Append("]}");
+			return b.ToString();
+		}
+
+		private static string JsonTekst(string s)
+		{
+			s = (s ?? "").Trim();
+			if (s == "null" || s.Length == 0) return null;
+			if (s.Length >= 2 && s[0] == '"' && s[s.Length - 1] == '"')
+			{
+				StringBuilder b = new StringBuilder();
+				for (int i = 1; i < s.Length - 1; i++)
+				{
+					char c = s[i];
+					if (c != '\\' || i + 1 >= s.Length - 1) { b.Append(c); continue; }
+					char d = s[++i];
+					if (d == 'n') b.Append('\n');
+					else if (d == 'r') { }
+					else if (d == 't') b.Append(' ');
+					else if (d == 'u' && i + 4 < s.Length - 1)
+					{
+						int code;
+						if (int.TryParse(s.Substring(i + 1, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out code)) b.Append((char)code);
+						i += 4;
+					}
+					else b.Append(d);
+				}
+				return b.ToString();
+			}
+			return s;
+		}
+
+		private void OphalenStarten()
+		{
+			if (ophalenBezig) return;
+			bool aan; bool bezigMetTrade;
+			lock (slot) { aan = dashUrl.Length > 0; bezigMetTrade = masterNet.Count > 0; }
+			if (!aan) return;
+			// met een open positie elke 4 seconden (live cijfers), anders elke 15 seconden
+			double wacht = bezigMetTrade ? 4 : 15;
+			if (laatsteOphalen.AddSeconds(wacht) > DateTime.UtcNow) return;
+			laatsteOphalen = DateTime.UtcNow;
+			ophalenBezig = true;
+			System.Threading.ThreadPool.QueueUserWorkItem(delegate (object o) { OphalenWerk(); });
+		}
+
+		private void OphalenWerk()
+		{
+			try
+			{
+				string url; string key; string geheim;
+				lock (slot) { url = dashUrl; key = dashKey; geheim = dashGeheim; }
+				if (url.Length == 0) return;
+				string body = "{\"p_geheim\":\"" + Esc(geheim) + "\",\"p_status\":" + StatusJson() + "}";
+				HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url + "/rest/v1/rpc/syncer_ophalen");
+				req.Method = "POST";
+				req.Timeout = 8000;
+				req.ReadWriteTimeout = 8000;
+				req.ContentType = "application/json";
+				req.Headers["apikey"] = key;
+				req.Headers["Authorization"] = "Bearer " + key;
+				byte[] bytes = Encoding.UTF8.GetBytes(body);
+				req.ContentLength = bytes.Length;
+				using (Stream st = req.GetRequestStream()) { st.Write(bytes, 0, bytes.Length); }
+				string antwoord;
+				using (HttpWebResponse rsp = (HttpWebResponse)req.GetResponse())
+				using (StreamReader sr = new StreamReader(rsp.GetResponseStream(), Encoding.UTF8))
+				{
+					antwoord = sr.ReadToEnd();
+				}
+				string tekst = JsonTekst(antwoord);
+				if (tekst == null)
+				{
+					if (laatsteOphaalFout.AddMinutes(5) < DateTime.UtcNow)
+					{
+						laatsteOphaalFout = DateTime.UtcNow;
+						Schrijf("TradingSyncer: het dashboard kent deze geheime code niet, of er zijn nog geen instellingen opgeslagen. Er wordt niets gekopieerd tot dat klopt.");
+					}
+					return;
+				}
+				lock (slot)
+				{
+					if (tekst != remoteTekst) { remoteTekst = tekst; remoteNieuw = true; }
+				}
+			}
+			catch (Exception ex)
+			{
+				if (laatsteOphaalFout.AddMinutes(5) < DateTime.UtcNow)
+				{
+					laatsteOphaalFout = DateTime.UtcNow;
+					Schrijf("TradingSyncer: geen verbinding met het dashboard (" + ex.Message + "). Hij werkt door met de laatste instellingen.");
+				}
+			}
+			finally { ophalenBezig = false; }
 		}
 
 		// ---------- accounts ----------
@@ -448,11 +665,13 @@ namespace NinjaTrader.NinjaScript.AddOns
 			if (testmodus)
 			{
 				Schrijf("TradingSyncer TEST: zou op " + a.Name + " " + actie + " " + qty + " " + i.FullName + " doen (" + soort + ")");
+				lock (slot) { laatsteActie = "TEST " + a.Name + " " + actie + " " + qty + " " + i.FullName; }
 				return;
 			}
 			Order o = a.CreateOrder(i, actie, OrderType.Market, OrderEntry.Automated, TimeInForce.Day, qty, 0, 0, "", Voorvoegsel + soort, NinjaTrader.Core.Globals.MaxDate, null);
 			a.Submit(new[] { o });
 			Schrijf("TradingSyncer: " + a.Name + " " + actie + " " + qty + " " + i.FullName + " (" + soort + ")");
+			lock (slot) { laatsteActie = a.Name + " " + actie + " " + qty + " " + i.FullName; }
 		}
 
 		private void AnnuleerSpiegels(Account a, string instrument)
@@ -472,6 +691,8 @@ namespace NinjaTrader.NinjaScript.AddOns
 		{
 			tikken++;
 			if (laatsteCheck.AddSeconds(10) < DateTime.UtcNow) { laatsteCheck = DateTime.UtcNow; LeesConfig(false); Abonneer(); }
+			OphalenStarten();
+			if (remoteNieuw) { LeesConfig(true); remoteNieuw = false; Abonneer(); }
 			if (tikken % 120 == 1)
 				Schrijf("TradingSyncer leeft. Hoofdaccount " + (masterRek != null ? "verbonden" : "NIET gevonden") + ", volgers: " + Lijst().Count + ", testmodus: " + (testmodus ? "aan" : "uit"));
 			if (masterRek == null) return;
@@ -621,6 +842,7 @@ namespace NinjaTrader.NinjaScript.AddOns
 		private void Meld(string tekst)
 		{
 			Schrijf("TradingSyncer: " + tekst);
+			lock (slot) { meldingen++; }
 			try
 			{
 				DateTime nu = DateTime.UtcNow;

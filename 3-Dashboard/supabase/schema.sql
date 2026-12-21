@@ -153,9 +153,100 @@ create policy coach_insert_own on public.coach_messages for insert to authentica
 drop policy if exists coach_delete_own on public.coach_messages;
 create policy coach_delete_own on public.coach_messages for delete to authenticated using (user_id = (select auth.uid()));
 
+-- ===== syncer: instellingen vanuit het dashboard =====
+-- Het dashboard schrijft de instellingen (config). De copier op je VPS haalt ze op met jouw geheime code
+-- via de functie syncer_ophalen en meldt tegelijk zijn status en de stand per account.
+create table if not exists public.syncer_config (
+  user_id       uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  config        jsonb not null default '{}'::jsonb,
+  geheim        text not null default (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')),
+  status        jsonb not null default '{}'::jsonb,
+  laatst_gezien timestamptz,
+  updated_at    timestamptz not null default now()
+);
+drop trigger if exists syncer_config_set_updated_at on public.syncer_config;
+create trigger syncer_config_set_updated_at before update on public.syncer_config for each row execute function public.set_updated_at();
+alter table public.syncer_config enable row level security;
+alter table public.syncer_config force row level security;
+revoke all on public.syncer_config from anon;
+revoke all on public.syncer_config from authenticated;
+grant select on public.syncer_config to authenticated;
+grant insert (user_id, config) on public.syncer_config to authenticated;
+grant update (config) on public.syncer_config to authenticated;
+drop policy if exists syncer_select_own on public.syncer_config;
+create policy syncer_select_own on public.syncer_config for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists syncer_insert_own on public.syncer_config;
+create policy syncer_insert_own on public.syncer_config for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists syncer_update_own on public.syncer_config;
+create policy syncer_update_own on public.syncer_config for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Maakt van het opgeslagen config-object de tekstregels die de copier kent. Alles wordt hier gecontroleerd en schoongemaakt,
+-- zodat een fout of een vreemde waarde nooit tot gevaarlijke instellingen kan leiden.
+create or replace function public.syncer_tekst(p_config jsonb)
+returns text language plpgsql immutable set search_path = public as $$
+declare
+  t text := '';
+  v jsonb;
+  naam text;
+  instr text;
+  modus text;
+  waarde numeric;
+  maxn int;
+  afr text;
+  n int := 0;
+begin
+  afr := lower(coalesce(p_config->>'afronden', 'dichtbij'));
+  if afr not in ('dichtbij', 'omlaag', 'omhoog') then afr := 'dichtbij'; end if;
+  t := t || 'master=' || left(regexp_replace(coalesce(p_config->>'master', ''), '[;=#\r\n]', '', 'g'), 80) || E'\n';
+  -- alleen een uitdrukkelijk false zet de testmodus uit; alles anders blijft veilig aan
+  t := t || 'testmodus=' || case when (p_config->'testmodus') = 'false'::jsonb then 'nee' else 'ja' end || E'\n';
+  t := t || 'afronden=' || afr || E'\n';
+  if jsonb_typeof(p_config->'volgers') = 'array' then
+    for v in select * from jsonb_array_elements(p_config->'volgers') loop
+      exit when n >= 20;
+      naam := left(regexp_replace(coalesce(v->>'naam', ''), '[;=#\r\n]', '', 'g'), 80);
+      continue when naam = '';
+      modus := case when v->>'modus' = 'vast' then 'vast' else 'factor' end;
+      begin waarde := (v->>'waarde')::numeric; exception when others then waarde := 1; end;
+      waarde := greatest(0.1, least(coalesce(waarde, 1), 50));
+      begin maxn := (v->>'max')::int; exception when others then maxn := 10; end;
+      maxn := greatest(1, least(coalesce(maxn, 10), 100));
+      instr := '';
+      if jsonb_typeof(v->'instrumenten') = 'array' then
+        select coalesce(string_agg(upper(x), ','), '') into instr
+          from (select left(regexp_replace(e, '[^A-Za-z0-9 ._-]', '', 'g'), 20) as x from jsonb_array_elements_text(v->'instrumenten') e) q where x <> '';
+      end if;
+      t := t || 'volger=' || naam || '; aan=' || case when (v->'aan') = 'false'::jsonb then 'nee' else 'ja' end
+             || '; modus=' || modus || '; waarde=' || waarde::text || '; instrumenten=' || instr || '; max=' || maxn::text || E'\n';
+      n := n + 1;
+    end loop;
+  end if;
+  return t;
+end $$;
+
+-- De copier belt deze functie met jouw geheime code. Hij krijgt alleen zijn eigen instellingen terug.
+create or replace function public.syncer_ophalen(p_geheim text, p_status jsonb default '{}'::jsonb)
+returns text language plpgsql security definer set search_path = public as $$
+declare r public.syncer_config;
+begin
+  if p_geheim is null or length(p_geheim) < 40 then return null; end if;
+  select * into r from public.syncer_config where geheim = p_geheim;
+  if not found then return null; end if;
+  update public.syncer_config
+     set laatst_gezien = now(),
+         status = case when p_status is not null and length(p_status::text) <= 6000 then p_status else status end
+   where user_id = r.user_id;
+  return public.syncer_tekst(r.config);
+end $$;
+revoke all on function public.syncer_ophalen(text, jsonb) from public;
+grant execute on function public.syncer_ophalen(text, jsonb) to anon, authenticated;
+revoke all on function public.syncer_tekst(jsonb) from public;
+grant execute on function public.syncer_tekst(jsonb) to authenticated;
+
 -- ===== live updates aanzetten =====
 do $$
 begin
   begin alter publication supabase_realtime add table public.trades; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.live_positions; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.syncer_config; exception when duplicate_object then null; end;
 end $$;

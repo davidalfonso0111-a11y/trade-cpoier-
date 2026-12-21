@@ -16,6 +16,16 @@ afronden=dichtbij
 telegram_token=
 telegram_chat=
 
+# Instellingen aanpassen vanuit het dashboard? Haal de drie regels hieronder uit het dashboard (Syncer > Koppel de copier)
+# en haal het # ervoor weg. Dan komen master, testmodus, afronden en de volgers uit het dashboard
+# (de regels hieronder worden dan genegeerd). Tot de verbinding gelukt is, staat de testmodus altijd aan.
+# dashboard_url=
+# dashboard_key=
+# dashboard_geheim=
+
+# Harde grens: nooit meer dan dit aantal contracten per volger, wat het dashboard ook instelt (0 = geen grens)
+harde_max=0
+
 # Een regel per volger (accounts die je trade overnemen):
 #   modus = vast   -> altijd dit aantal contracten
 #   modus = factor -> aantal van het hoofdaccount x waarde (0.5 = de helft, 2 = dubbel)

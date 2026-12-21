@@ -268,8 +268,8 @@ function Binnen({ uid, token }: { uid: string; token: string }) {
       </section>
 
       <section className="paneel glass syncer-paneel" aria-label="Syncer">
-        <div className="paneel-kop"><h2>Syncer</h2><span className="zacht">Wie kopieert jouw trades, en hoe snel</span></div>
-        <Syncer groepen={groepen} onKies={kies} />
+        <div className="paneel-kop"><h2>Syncer</h2><span className="zacht">Live per account, instellingen en kopieën</span></div>
+        <Syncer groepen={groepen} trades={trades} live={live} uid={uid} verberg={verberg} onKies={kies} />
       </section>
 
       <div className="rij-twee">

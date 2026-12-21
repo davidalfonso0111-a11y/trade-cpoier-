@@ -96,6 +96,25 @@ In de n8n-sjabloon staat de node *Log in dashboard*. Zet daar je eigen Supabase-
 
 ---
 
+### Instellingen aanpassen vanuit het dashboard
+
+Je kunt de copier ook vanuit het dashboard bedienen: testmodus aan of uit, welke volgers meedoen, vast aantal of factor, maximum, instrumenten en afronden. Daarvoor heeft het dashboard een echte database nodig (zie `3-Dashboard/README.md`).
+
+1. Voer het bestand `3-Dashboard/supabase/schema.sql` uit in Supabase (SQL Editor). Daarin staan ook de tabel en functie voor de syncer.
+2. Open het dashboard, ga naar **Syncer > Instellingen** en kies je hoofdaccount en volgers. Druk op **Opslaan**.
+3. Onderaan staat **Koppel de copier** met drie regels (`dashboard_url`, `dashboard_key`, `dashboard_geheim`). Zet ze in `TradingSyncer.config.txt` op je VPS en haal het # ervoor weg.
+4. Binnen een halve minuut staat bovenaan het paneel **Copier verbonden**. Wijzigingen in het dashboard worden binnen ongeveer 15 seconden toegepast, tijdens een open positie binnen ongeveer 4 seconden.
+
+Veiligheid:
+
+- Zolang de copier de instellingen uit het dashboard nog niet heeft, staat de testmodus **altijd aan**.
+- Alleen als je in het dashboard de testmodus uitzet en dat bevestigt, worden orders echt geplaatst. Een onbekende of kapotte waarde laat de testmodus aan staan.
+- Met `harde_max=` in het configbestand op je VPS stel je een grens in die het dashboard nooit kan overschrijden.
+- De copier kan niets wijzigen in je database, behalve zijn eigen status. Houd de geheime code privé.
+- Valt de verbinding weg, dan werkt de copier door met de laatst bekende instellingen.
+
+Het tabblad **Live per account** toont per account het open resultaat, het gerealiseerde resultaat en het totaal. Die cijfers komen live van de copier. Gerealiseerd is het resultaat sinds NinjaTrader de laatste keer is gereset.
+
 ## Veelgestelde vragen
 
 **Telt de coach een gekopieerde trade als 1?** Ja, als je de volger-accounts in `CopierVolgers` zet. Anders telt de coach elke kopie apart.
