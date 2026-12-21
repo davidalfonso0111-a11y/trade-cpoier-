@@ -1,7 +1,7 @@
 import { CURRENCY, LOCALE } from "./config";
 
 export type Formaat = "post" | "story" | "vierkant";
-export type Thema = "goud" | "zilver";
+export type Thema = "dalfon" | "ijs";
 
 export interface KaartRij {
   naam: string;       // echte accountnaam
@@ -26,17 +26,17 @@ export interface KaartOpties {
 export const MATEN: Record<Formaat, [number, number]> = { post: [1080, 1350], story: [1080, 1920], vierkant: [1080, 1080] };
 
 const PAL = {
-  goud:   { bg1: "#16110a", bg2: "#070605", glow: "rgba(233,190,100,.22)", lijn: "rgba(233,206,140,.30)", hoofd: ["#fff0c2", "#e8c066", "#b88a2e"], tekst: "#f3ead6", zacht: "#a99d82", plus: "#e8c066", min: "#d2604c", nul: "#8ea6c0" },
-  zilver: { bg1: "#0f141b", bg2: "#06080b", glow: "rgba(170,196,230,.20)", lijn: "rgba(200,214,232,.28)", hoofd: ["#ffffff", "#cfd9e6", "#8d9db3"], tekst: "#eef2f7", zacht: "#8f9bad", plus: "#cfe0f5", min: "#e0706a", nul: "#8ea6c0" },
+  dalfon: { bg1: "#0b2147", bg2: "#04070d", glow: "rgba(0,229,255,.22)", lijn: "rgba(140,210,255,.30)", hoofd: ["#ffffff", "#8fe9ff", "#3b82f6"], tekst: "#e6f7ff", zacht: "#93abc0", plus: "#34d17c", min: "#f87171", nul: "#a3b5c9" },
+  ijs:    { bg1: "#2a5b94", bg2: "#0b1f3d", glow: "rgba(220,245,255,.28)", lijn: "rgba(220,240,255,.38)", hoofd: ["#ffffff", "#e6f7ff", "#a9d8ff"], tekst: "#ffffff", zacht: "#bcd6ec", plus: "#6ff0a8", min: "#ffa3a3", nul: "#cfdeec" },
 } as const;
 
-const SERIF = '"Fraunces Variable", Georgia, serif';
-const SANS = '"Inter Variable", system-ui, sans-serif';
+const SERIF = '"Hanken Grotesk Variable", system-ui, sans-serif';
+const SANS = '"Hanken Grotesk Variable", system-ui, sans-serif';
 
 export async function laadLetters() {
   try {
     await Promise.all([
-      document.fonts.load(`600 80px ${SERIF}`), document.fonts.load(`400 40px ${SERIF}`),
+      document.fonts.load(`300 80px ${SERIF}`), document.fonts.load(`400 40px ${SERIF}`),
       document.fonts.load(`500 30px ${SANS}`), document.fonts.load(`700 30px ${SANS}`),
     ]);
   } catch { /* de systeemletter springt dan in */ }
@@ -129,13 +129,13 @@ export function tekenKaart(canvas: HTMLCanvasElement, o: KaartOpties) {
   const heldTekst = o.toonBedragen ? geld(totaal, true) : totaal > 0 ? "Groene dag" : totaal < 0 ? "Rode dag" : "Neutrale dag";
   let maat = o.toonBedragen ? 168 : 132;
   c.textAlign = "left";
-  do { c.font = `600 ${maat}px ${SERIF}`; maat -= 4; } while (c.measureText(heldTekst).width > inner && maat > 60);
+  do { c.font = `300 ${maat}px ${SERIF}`; maat -= 4; } while (c.measureText(heldTekst).width > inner && maat > 60);
   if (totaal >= 0) {
     const g = c.createLinearGradient(0, heldY - 140, 0, heldY + 10);
     g.addColorStop(0, p.hoofd[0]); g.addColorStop(0.55, p.hoofd[1]); g.addColorStop(1, p.hoofd[2]);
     c.fillStyle = g;
   } else c.fillStyle = kleurTotaal;
-  c.shadowColor = totaal >= 0 ? "rgba(232,192,102,.35)" : "rgba(210,96,76,.3)"; c.shadowBlur = 40;
+  c.shadowColor = totaal >= 0 ? "rgba(0,229,255,.35)" : "rgba(248,113,113,.3)"; c.shadowBlur = 40;
   c.fillText(heldTekst, pad, heldY);
   c.shadowBlur = 0;
 

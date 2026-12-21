@@ -43,7 +43,7 @@ export function AddTrade({ sluit, opslaan }: { sluit: () => void; opslaan: (t: N
         {fout ? <p className="melding melding-fout" role="alert">{fout}</p> : null}
         <div className="rij-knoppen">
           <Btn onClick={sluit}>Annuleren</Btn>
-          <Btn soort="goud" type="submit" disabled={bezig}>{bezig ? "Opslaan..." : "Trade opslaan"}</Btn>
+          <Btn soort="hoofd" type="submit" disabled={bezig}>{bezig ? "Opslaan..." : "Trade opslaan"}</Btn>
         </div>
       </form>
     </div>

@@ -31,7 +31,7 @@ export function Calendar({ dagen, verberg, opDag }: { dagen: DayPoint[]; verberg
           const datum = maand.getFullYear() + "-" + String(maand.getMonth() + 1).padStart(2, "0") + "-" + String(n).padStart(2, "0");
           const p = map.get(datum);
           const sterkte = p ? 0.18 + 0.6 * (Math.abs(p.pnl) / max) : 0;
-          const stijl = p ? { background: (p.pnl >= 0 ? "rgba(232,192,102," : "rgba(201,80,62,") + sterkte.toFixed(2) + ")" } : undefined;
+          const stijl = p ? { background: (p.pnl >= 0 ? "rgba(34,197,94," : "rgba(240,82,82,") + sterkte.toFixed(2) + ")" } : undefined;
           return (
             <button key={datum} disabled={!p} style={stijl} onClick={() => opDag(datum)}
               className={"cel" + (datum === vandaag ? " vandaag" : "") + (p ? " heeft" : "")}

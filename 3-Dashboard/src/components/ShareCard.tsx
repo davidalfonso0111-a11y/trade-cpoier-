@@ -34,7 +34,7 @@ export function ShareCard({ datum, trades, sluit, meld }: { datum: string; trade
   const [tellers, setTellers] = useState(true);
   const [handle, setHandle] = useState("");
   const [formaat, setFormaat] = useState<Formaat>("post");
-  const [thema, setThema] = useState<Thema>("goud");
+  const [thema, setThema] = useState<Thema>("dalfon");
   const [klaar, setKlaar] = useState(false);
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function ShareCard({ datum, trades, sluit, meld }: { datum: string; trade
       const o = JSON.parse(localStorage.getItem(OPSLAG) || "{}");
       if (typeof o.handle === "string") setHandle(o.handle);
       if (o.formaat) setFormaat(o.formaat);
-      if (o.thema) setThema(o.thema);
+      if (o.thema === "dalfon" || o.thema === "ijs") setThema(o.thema);
       if (typeof o.bedragen === "boolean") setBedragen(o.bedragen);
       if (typeof o.namen === "boolean") setNamen(o.namen);
     } catch { /* eerste keer */ }
@@ -137,7 +137,7 @@ export function ShareCard({ datum, trades, sluit, meld }: { datum: string; trade
                 ))}
               </div>
               <div className="seg" role="group" aria-label="Kleur">
-                {([["goud", "Goud"], ["zilver", "Zilver"]] as const).map(([k, l]) => (
+                {([["dalfon", "Nachtblauw"], ["ijs", "IJs"]] as const).map(([k, l]) => (
                   <button key={k} className={"seg-knop" + (thema === k ? " aan" : "")} onClick={() => setThema(k)}>{l}</button>
                 ))}
               </div>
@@ -145,7 +145,7 @@ export function ShareCard({ datum, trades, sluit, meld }: { datum: string; trade
             <div className="rij-knoppen sticky">
               <Btn onClick={kopieer} disabled={rijen.length === 0}>Kopiëren</Btn>
               <Btn onClick={download} disabled={rijen.length === 0}>Opslaan</Btn>
-              {kanDelen ? <Btn soort="goud" onClick={deel} disabled={rijen.length === 0}>Delen</Btn> : null}
+              {kanDelen ? <Btn soort="hoofd" onClick={deel} disabled={rijen.length === 0}>Delen</Btn> : null}
             </div>
           </div>
         </div>

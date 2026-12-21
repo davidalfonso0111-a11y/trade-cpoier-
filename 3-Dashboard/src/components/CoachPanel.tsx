@@ -56,7 +56,7 @@ export function CoachPanel({ berichten, bezig, live, verberg, verstuur }: {
       </div>
       <form className="coach-invoer" onSubmit={(e) => { e.preventDefault(); zend(tekst); }}>
         <input value={tekst} maxLength={1000} onChange={(e) => setTekst(e.target.value)} placeholder="Vraag iets aan je coach" aria-label="Bericht aan je coach" />
-        <Btn soort="goud" type="submit" disabled={bezig || !tekst.trim()}>Stuur</Btn>
+        <Btn soort="hoofd" type="submit" disabled={bezig || !tekst.trim()}>Stuur</Btn>
       </form>
     </section>
   );

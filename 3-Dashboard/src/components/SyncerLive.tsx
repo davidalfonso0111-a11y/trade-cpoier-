@@ -1,25 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { fmtSigned, todayStr } from "@/lib/format";
+import { useMemo } from "react";
+import { kortAccount, todayStr } from "@/lib/format";
 import type { LivePos, Trade } from "@/lib/types";
 import type { SyncerStatus } from "@/lib/syncer";
+import { Geld } from "./ui/Geld";
 
 interface Rij { naam: string; r: number; u: number; p: number; hoofd: boolean; }
-
-// Eén bedrag dat zichtbaar oplicht als het stijgt of daalt.
-function Bedrag({ cent, verberg, vet }: { cent: number; verberg: boolean; vet?: boolean }) {
-  const vorige = useRef(cent);
-  const [richting, setRichting] = useState<"" | "op" | "neer">("");
-  const [teller, setTeller] = useState(0);
-  useEffect(() => {
-    if (cent === vorige.current) return;
-    setRichting(cent > vorige.current ? "op" : "neer");
-    setTeller((t) => t + 1);
-    vorige.current = cent;
-  }, [cent]);
-  const kleur = cent > 0 ? "plus" : cent < 0 ? "min" : "nul";
-  return <span key={teller} className={"syncer-bedrag " + kleur + (richting ? " flits-" + richting : "") + (vet ? " vet" : "")}>{fmtSigned(cent, verberg)}</span>;
-}
 
 export function SyncerLive({ trades, live, status, online, master, verberg }: {
   trades: Trade[]; live: LivePos[]; status: SyncerStatus; online: boolean; master: string; verberg: boolean;
@@ -46,29 +32,25 @@ export function SyncerLive({ trades, live, status, online, master, verberg }: {
   const totP = sorteer.reduce((s, x) => s + x.p, 0);
 
   return (
-    <div className="syncer-live">
-      <div className="syncer-tabel" role="table" aria-label="Winst en verlies per account">
-        <div className="syncer-rij syncer-live-rij syncer-hoofd" role="row"><span>Account</span><span>Open nu</span><span>Gerealiseerd</span><span>Totaal</span></div>
+    <div className="sectie">
+      <div className="sync-kaarten">
         {sorteer.map((x) => (
-          <div className="syncer-rij syncer-live-rij" role="row" key={x.naam}>
-            <span className="syncer-naam">{x.naam}{x.hoofd ? <span className="syncer-hoofdlabel">hoofd</span> : null}{x.p > 0 ? <span className="syncer-open">{x.p} open</span> : null}</span>
-            <span><Bedrag cent={x.u} verberg={verberg} /></span>
-            <span><Bedrag cent={x.r} verberg={verberg} /></span>
-            <span><Bedrag cent={x.r + x.u} verberg={verberg} vet /></span>
-          </div>
+          <article className={"glass sync-kaart" + (x.hoofd ? " hoofdacc" : "")} key={x.naam}>
+            <header><div><strong title={x.naam}>{kortAccount(x.naam)}</strong><small>{x.hoofd ? "Hoofdaccount" : "Volger"}</small></div>
+              {x.p > 0 ? <span className="sync-open">{x.p} open</span> : null}</header>
+            <Geld cent={x.r + x.u} verberg={verberg} className="groot" />
+            <dl><div><dt>Open nu</dt><dd><Geld cent={x.u} verberg={verberg} /></dd></div><div><dt>Gesloten</dt><dd><Geld cent={x.r} verberg={verberg} /></dd></div></dl>
+          </article>
         ))}
-        <div className="syncer-rij syncer-live-rij syncer-totaal" role="row">
-          <span className="syncer-naam">Samen{totP > 0 ? <span className="syncer-open">{totP} open</span> : null}</span>
-          <span><Bedrag cent={totU} verberg={verberg} /></span>
-          <span><Bedrag cent={totR} verberg={verberg} /></span>
-          <span><Bedrag cent={totR + totU} verberg={verberg} vet /></span>
-        </div>
       </div>
-      <p className="zacht klein-tekst">
-        {bron === "copier"
-          ? "Live van de copier op je VPS. Gerealiseerd is het resultaat sinds NinjaTrader de laatste keer is gereset."
-          : "Uit je trades van vandaag en de lopende posities. Zodra de copier is gekoppeld, zie je hier zijn live cijfers per account."}
-      </p>
+      {sorteer.length > 1 ? (
+        <div className="glass cijfers" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+          <div><span>Samen</span><strong><Geld cent={totR + totU} verberg={verberg} /></strong></div>
+          <div><span>Open nu{totP > 0 ? `, ${totP} contracten` : ""}</span><strong><Geld cent={totU} verberg={verberg} /></strong></div>
+          <div><span>Gesloten</span><strong><Geld cent={totR} verberg={verberg} /></strong></div>
+        </div>
+      ) : null}
+      <p className="zacht klein-tekst">{bron === "copier" ? "Live van de copier op je VPS." : "Berekend uit je trades van vandaag en je lopende posities."}</p>
     </div>
   );
 }

@@ -41,7 +41,7 @@ export function Login() {
           <input type="password" autoComplete={modus === "in" ? "current-password" : "new-password"} required minLength={8} value={ww} onChange={(e) => setWw(e.target.value)} />
         </label>
         {melding ? <p className={"melding melding-" + melding.soort} role="alert">{melding.tekst}</p> : null}
-        <Btn soort="goud" type="submit" disabled={bezig} className="breed">{bezig ? "Bezig..." : modus === "in" ? "Inloggen" : "Account maken"}</Btn>
+        <Btn soort="hoofd" type="submit" disabled={bezig} className="breed">{bezig ? "Bezig..." : modus === "in" ? "Inloggen" : "Account maken"}</Btn>
         <button type="button" className="tekstknop" onClick={() => { setModus(modus === "in" ? "nieuw" : "in"); setMelding(null); }}>
           {modus === "in" ? "Nog geen account? Maak er een" : "Heb je al een account? Log in"}
         </button>

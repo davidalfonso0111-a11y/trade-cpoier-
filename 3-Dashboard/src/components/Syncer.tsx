@@ -1,11 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useSyncer } from "@/lib/syncer";
-import { fmtDateShort, fmtTime, todayStr } from "@/lib/format";
+import type { useSyncer } from "@/lib/syncer";
+import { fmtDateShort, fmtTime, kortAccount, todayStr } from "@/lib/format";
 import type { LivePos, Trade, TradeGroup } from "@/lib/types";
 import { Toggle } from "./ui/Toggle";
 import { SyncerInstellingen } from "./SyncerInstellingen";
 import { SyncerLive } from "./SyncerLive";
+import { LaadRijen } from "./ui/Laden";
 
 // Het syncer-paneel leest niets extra uit je database. Het kijkt naar je trades:
 // komt dezelfde trade (zelfde instrument, richting en minuut) op meer accounts voor,
@@ -73,11 +74,11 @@ function KopieOverzicht({ groepen, onKies }: { groepen: TradeGroup[]; onKies: (i
     })).sort((a, b) => b.kopieen - a.kopieen);
     const dekking = kopieTotaal + gemist ? Math.round((kopieTotaal / (kopieTotaal + gemist)) * 100) : null;
     const gemVertraging = volgers.length ? volgers.reduce((s, v) => s + v.vertragingMs * v.kopieen, 0) / Math.max(1, volgers.reduce((s, v) => s + v.kopieen, 0)) : 0;
-    return { masterNaam, volgers, kopieen: kopieen.sort((a, b) => (a.tijd < b.tijd ? 1 : -1)).slice(0, 6), aantal: kopieGroepen.length, kopieTotaal, gemist, dekking, gemVertraging };
+    return { masterNaam, volgers, kopieen: kopieen.sort((a, b) => (a.tijd < b.tijd ? 1 : -1)).slice(0, 20), aantal: kopieGroepen.length, kopieTotaal, gemist, dekking, gemVertraging };
   }, [groepen, alleenVandaag]);
 
   return (
-    <div className="syncer">
+    <div className="sectie">
       <div className="syncer-kop">
         <Toggle label="Alleen vandaag" hint="Anders alles in de gekozen periode" aan={alleenVandaag} onChange={setAlleenVandaag} />
       </div>
@@ -89,43 +90,41 @@ function KopieOverzicht({ groepen, onKies }: { groepen: TradeGroup[]; onKies: (i
         </p>
       ) : (
         <>
-          <div className="syncer-tegels">
-            <div className="syncer-tegel"><span className="kpi-label">Hoofdaccount</span><strong className="syncer-groot">{data.masterNaam}</strong></div>
-            <div className="syncer-tegel"><span className="kpi-label">Volgers</span><strong className="syncer-groot">{data.volgers.length}</strong></div>
-            <div className="syncer-tegel"><span className="kpi-label">Gekopieerd</span><strong className="syncer-groot">{data.dekking == null ? "-" : data.dekking + "%"}</strong>
-              {data.gemist ? <span className="min syncer-klein">{data.gemist} keer gemist</span> : <span className="plus syncer-klein">Niets gemist</span>}</div>
-            <div className="syncer-tegel"><span className="kpi-label">Gemiddelde vertraging</span><strong className="syncer-groot">{fmtVertraging(data.gemVertraging)}</strong></div>
+          <div className="glass cijfers" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+            <div><span>Gekopieerd</span><strong>{data.dekking == null ? "-" : data.dekking + "%"}</strong></div>
+            <div><span>Gemist</span><strong className={data.gemist ? "min" : ""}>{data.gemist}</strong></div>
+            <div><span>Gemiddelde vertraging</span><strong>{fmtVertraging(data.gemVertraging)}</strong></div>
           </div>
-
-          <div className="syncer-tabel" role="table" aria-label="Volgers">
-            <div className="syncer-rij syncer-hoofd" role="row"><span>Volger</span><span>Kopieën</span><span>Vertraging</span><span>Prijsverschil</span></div>
-            {data.volgers.map((v) => (
-              <div className="syncer-rij" role="row" key={v.naam}>
-                <span className="syncer-naam">{v.naam}</span>
-                <span>{v.kopieen}</span>
-                <span>{fmtVertraging(v.vertragingMs)}</span>
-                <span>{v.metPrijs ? (v.prijsVerschil < 0.005 ? "gelijk" : v.prijsVerschil.toFixed(2).replace(".", ",") + " punt") : "-"}</span>
+          <div className="rij-twee">
+            <section className="glass paneel">
+              <div className="paneel-kop"><h2>Laatste kopieën</h2></div>
+              <div className="accounts">
+                {data.kopieen.map((k) => {
+                  const mis = k.ontbreekt.length > 0;
+                  return (
+                    <button type="button" key={k.key} className={"kopie-rij" + (mis ? " mis" : "")} onClick={() => onKies(k.key)}>
+                      <span className="kopie-merk" aria-hidden="true">{mis ? "!" : "✓"}</span>
+                      <span><strong>{k.titel}</strong><small>{mis ? "Niet gekopieerd naar " + k.ontbreekt.map(kortAccount).join(", ") : `Naar ${k.volgers.length} ${k.volgers.length === 1 ? "volger" : "volgers"}`}</small></span>
+                      <small style={{ textAlign: "right" }}>{fmtDateShort(k.datum)}<br />{fmtTime(k.tijd)}</small>
+                    </button>
+                  );
+                })}
               </div>
-            ))}
+            </section>
+            <section className="glass paneel">
+              <div className="paneel-kop"><h2>Per volger</h2></div>
+              <div className="accounts">
+                {data.volgers.map((v) => (
+                  <div className="acc-rij" key={v.naam} style={{ gap: 12 }}>
+                    <span><strong title={v.naam}>{kortAccount(v.naam)}</strong><br /><small className="zacht">{v.kopieen} kopieën, {fmtVertraging(v.vertragingMs)} later</small></span>
+                    <span style={{ textAlign: "right" }}><small className="zacht">Prijsverschil</small><br />{v.metPrijs ? (v.prijsVerschil < 0.005 ? "gelijk" : v.prijsVerschil.toFixed(2).replace(".", ",") + " punt") : "-"}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
-
-          <h3 className="syncer-sub">Laatste kopieën</h3>
-          <ul className="syncer-lijst">
-            {data.kopieen.map((k) => (
-              <li key={k.key}>
-                <button type="button" className="syncer-item" onClick={() => onKies(k.key)}>
-                  <span className="syncer-titel">{k.titel}<span className="zacht"> {fmtDateShort(k.datum)} {fmtTime(k.tijd)}</span></span>
-                  <span className="syncer-chips">
-                    {k.volgers.map((v) => <span className="chip aan" key={v.naam} title={"Vertraging " + fmtVertraging(v.vertragingMs)}>{v.naam}</span>)}
-                    {k.ontbreekt.map((n) => <span className="chip syncer-mis" key={n} title="Deze trade is hier niet gekopieerd">{n} ontbreekt</span>)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
         </>
       )}
-      <p className="zacht klein-tekst">Dit komt uit je trades. De instellingen van de copier (testmodus, grootte, welke volgers) staan in het configbestand op je VPS.</p>
     </div>
   );
 }
@@ -140,10 +139,9 @@ function sinds(ms: number | null): string {
   return Math.round(s / 60) + " min geleden";
 }
 
-export function Syncer({ groepen, trades, live, uid, verberg, onKies }: {
-  groepen: TradeGroup[]; trades: Trade[]; live: LivePos[]; uid: string; verberg: boolean; onKies: (id: string) => void;
+export function Syncer({ sy, groepen, trades, live, verberg, onKies }: {
+  sy: ReturnType<typeof useSyncer>; groepen: TradeGroup[]; trades: Trade[]; live: LivePos[]; verberg: boolean; onKies: (id: string) => void;
 }) {
-  const sy = useSyncer(uid, true);
   const [tab, setTab] = useState<Tab>("live");
 
   // accounts en instrumenten die we uit je trades kennen
@@ -163,24 +161,26 @@ export function Syncer({ groepen, trades, live, uid, verberg, onKies }: {
 
   const echt = sy.status.test === false;
   return (
-    <div className="syncer-kader">
-      <div className="syncer-status" role="status">
-        <span className={"syncer-pil " + (sy.online ? "ok" : "uit")}>{sy.online ? "Copier verbonden" : sy.gezien ? "Copier offline" : "Nog niet gekoppeld"}</span>
-        {sy.online ? <span className={"syncer-pil " + (echt ? "live" : "test")}>{echt ? "Echte orders" : "Testmodus"}</span> : null}
-        {sy.gezien ? <span className="zacht">{sinds(sy.sindsMs)}</span> : null}
-        {sy.status.laatste ? <span className="zacht syncer-laatste">Laatste actie: {sy.status.laatste}</span> : null}
-      </div>
+    <div className="sectie">
+      <section className="glass sync-stand" role="status">
+        <span className={"sync-lamp " + (sy.online ? "ok" : sy.gezien ? "uit" : "")} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5" /></svg></span>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h2>{!sy.geladen ? "Verbinden met de copier" : sy.online ? "Copier verbonden" : sy.gezien ? "Copier offline" : "Nog niet gekoppeld"}</h2>
+          <p>{sy.status.laatste ? "Laatste actie: " + sy.status.laatste : sy.gezien ? "Laatste signaal " + sinds(sy.sindsMs) : "Koppel de copier bij Instellingen."}</p>
+        </div>
+        {sy.gezien ? <div className={"sync-modus" + (echt ? " echt" : "")}><strong>{echt ? "Echte orders" : "Testmodus"}</strong><span>{echt ? "Trades gaan naar je volgers" : "Er wordt niets echt gekopieerd"}</span></div> : null}
+      </section>
       {sy.fout ? <div className="melding melding-fout" role="alert">{sy.fout}</div> : null}
-      <div className="chips syncer-tabs" role="tablist" aria-label="Syncer">
-        {([["live", "Live per account"], ["instellingen", "Instellingen"], ["kopieen", "Kopieën"]] as [Tab, string][]).map(([k, t]) => (
-          <button type="button" role="tab" aria-selected={tab === k} key={k} className={"chip" + (tab === k ? " aan" : "")} onClick={() => setTab(k)}>{t}</button>
+      <div className="seg" role="tablist" aria-label="Syncer" style={{ alignSelf: "flex-start" }}>
+        {([["live", "Accounts"], ["kopieen", "Kopieën"], ["instellingen", "Instellingen"]] as [Tab, string][]).map(([k, t]) => (
+          <button type="button" role="tab" aria-selected={tab === k} key={k} className={"seg-knop" + (tab === k ? " aan" : "")} onClick={() => setTab(k)}>{t}</button>
         ))}
       </div>
       {tab === "live" ? <SyncerLive trades={trades} live={live} status={sy.status} online={sy.online} master={sy.config.master} verberg={verberg} /> : null}
       {tab === "instellingen" ? (
         sy.geladen
           ? <SyncerInstellingen opgeslagen={sy.config} accounts={accounts} instrumenten={instrumenten} geheim={sy.geheim} online={sy.online} gezien={sy.gezien} bewaar={sy.bewaar} />
-          : <p className="leeg">Even laden...</p>
+          : <LaadRijen n={5} />
       ) : null}
       {tab === "kopieen" ? <KopieOverzicht groepen={groepen} onKies={onKies} /> : null}
     </div>

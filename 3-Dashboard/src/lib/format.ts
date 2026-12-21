@@ -41,3 +41,8 @@ export function todayStr(): string {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
+
+// Lange accountnummers (FTDFYSLD50621470553) worden leesbaar: begin en eind.
+export function kortAccount(naam: string): string {
+  return naam.length > 15 ? naam.slice(0, 4) + "…" + naam.slice(-5) : naam;
+}

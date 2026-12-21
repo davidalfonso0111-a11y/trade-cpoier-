@@ -1,39 +1,62 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { APP_NAME, APP_TAGLINE, MAX_TRADES_PER_DAY } from "@/lib/config";
+import { APP_NAME, MAX_TRADES_PER_DAY } from "@/lib/config";
 import { DEMO, getSupabase } from "@/lib/supabase";
 import { useTrades } from "@/lib/useTrades";
 import { useCoach } from "@/lib/useCoach";
+import { useSyncer } from "@/lib/syncer";
 import { computeStats, groupKey, groupTrades, inPeriod, tradesToCsv } from "@/lib/stats";
-import { fmtDateLong, fmtDateShort, fmtDuration, fmtMoney, fmtSigned, fmtTime, todayStr } from "@/lib/format";
-import { outcomeOf, type Outcome, type Period, type Trade, type TradeGroup } from "@/lib/types";
+import { fmtDateLong, fmtDuration, fmtSigned, fmtTime, kortAccount, todayStr } from "@/lib/format";
+import { outcomeOf, type LivePos, type Period, type Trade, type TradeGroup } from "@/lib/types";
 import { Login } from "./Login";
 import { Jarvis } from "./Jarvis";
 import { AddTrade } from "./AddTrade";
 import { Calendar } from "./Calendar";
-import { CoachPanel } from "./CoachPanel";
+import { CoachPanel, LiveKaart } from "./CoachPanel";
 import { ShareCard } from "./ShareCard";
 import { Syncer } from "./Syncer";
 import { TradeDrawer } from "./TradeDrawer";
+import { Verloop } from "./Verloop";
 import { Btn } from "./ui/Btn";
 import { CountUp } from "./ui/CountUp";
-import { Tilt } from "./ui/Tilt";
+import { Geld } from "./ui/Geld";
+import { Ijs, LaadSectie } from "./ui/Laden";
+import { Merk } from "./ui/Merk";
 import { Toggle } from "./ui/Toggle";
 import { Toasts, type Toast } from "./Toasts";
-import type { StageTrade } from "./three/TradeStage";
-import type { TorenVerdieping } from "./three/Toren";
+import type { Verdieping } from "./gebouw/types";
 
-const Backdrop = dynamic(() => import("./three/Backdrop").then((m) => m.Backdrop), { ssr: false });
-const Landscape = dynamic(() => import("./three/Landscape").then((m) => m.Landscape), { ssr: false });
-const Toren = dynamic(() => import("./three/Toren").then((m) => m.Toren), { ssr: false });
-const TradeStage = dynamic(() => import("./three/TradeStage").then((m) => m.TradeStage), { ssr: false });
+const Gebouw = dynamic(() => import("./gebouw/Gebouw").then((m) => m.Gebouw), { ssr: false, loading: () => <div className="gebouw"><Ijs h={2000} r={1} /></div> });
 
 const PERIODES: [Period, string][] = [["dag", "Dag"], ["week", "Week"], ["maand", "Maand"], ["alles", "Alles"]];
+const PERIODENAAM: Record<Period, string> = { dag: "Vandaag", week: "Deze week", maand: "Deze maand", alles: "Alles samen" };
+
+type Sectie = "overzicht" | "gebouw" | "trades" | "syncer" | "coach";
+const SECTIES: { id: Sectie; naam: string; uitleg: string; icoon: React.ReactNode }[] = [
+  { id: "overzicht", naam: "Overzicht", uitleg: "Hoe je er nu voor staat", icoon: <><rect x="3.5" y="3.5" width="7" height="9" rx="2" /><rect x="13.5" y="3.5" width="7" height="5" rx="2" /><rect x="13.5" y="11.5" width="7" height="9" rx="2" /><rect x="3.5" y="15.5" width="7" height="5" rx="2" /></> },
+  { id: "gebouw", naam: "Gebouw", uitleg: "Elk account heeft zijn eigen verdieping", icoon: <><path d="M5 21V5.5L14 3v18M14 8l5 1.5V21M3 21h18" /><path d="M8 9h3M8 13h3M8 17h3" /></> },
+  { id: "trades", naam: "Trades", uitleg: "Je logboek, dag per dag", icoon: <><path d="M7 4v3M7 15v5M17 4v5M17 17v3" /><rect x="4.5" y="7" width="5" height="8" rx="1.5" /><rect x="14.5" y="9" width="5" height="8" rx="1.5" /></> },
+  { id: "syncer", naam: "Syncer", uitleg: "Je copier: accounts, kopieën en instellingen", icoon: <path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5" /> },
+  { id: "coach", naam: "Coach", uitleg: "Schriftelijke feedback op je trades", icoon: <path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.6A7.5 7.5 0 1 1 20 12z" /> },
+];
+
+function Gletsjer() {
+  return (
+    <div className="gletsjer" aria-hidden="true"><i /><i /><i />
+      <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g fill="#cfefff">
+          <path d="M0 640 260 470 420 1000H0z" opacity=".035" /><path d="M260 470 610 760 420 1000z" opacity=".055" /><path d="M610 760 900 560 1080 1000H420z" opacity=".03" />
+          <path d="M900 560 1230 740 1080 1000z" opacity=".06" /><path d="M1230 740 1600 470V1000H1080z" opacity=".035" /><path d="M1180 0 1600 0V300L1390 210z" opacity=".04" /><path d="M1390 210 1600 300V470L1450 420z" opacity=".055" />
+        </g>
+        <g stroke="#d9f5ff" strokeWidth="1" opacity=".13" fill="none"><path d="M0 640 260 470 610 760 900 560 1230 740 1600 470M260 470 420 1000 610 760M900 560 1080 1000 1230 740M1180 0 1390 210 1600 300M1390 210 1450 420 1600 470" /></g>
+      </svg>
+    </div>
+  );
+}
 
 export function Dashboard() {
   const [sessie, setSessie] = useState<{ uid: string; token: string } | null | "laden">("laden");
-
   useEffect(() => {
     if (DEMO) { setSessie({ uid: "demo", token: "" }); return; }
     const sb = getSupabase()!;
@@ -41,60 +64,46 @@ export function Dashboard() {
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSessie(s ? { uid: s.user.id, token: s.access_token } : null));
     return () => sub.subscription.unsubscribe();
   }, []);
-
   return (
     <>
-      <Backdrop />
-      {sessie === "laden" ? <div className="laden" role="status">Even laden...</div>
-        : sessie === null ? <Login />
-        : <Binnen uid={sessie.uid} token={sessie.token} />}
+      <Gletsjer />
+      {sessie === "laden" ? (
+        <div className="schil"><aside className="glass zij"><Merk /></aside><main className="hoofd"><div className="mob-kop"><Merk klein /></div><div className="pagina-kop"><Ijs h={32} b={190} /></div><LaadSectie /></main></div>
+      ) : sessie === null ? <Login /> : <Binnen uid={sessie.uid} token={sessie.token} />}
     </>
   );
 }
 
-function Ring({ waarde }: { waarde: number }) {
-  const r = 38, omtrek = 2 * Math.PI * r;
+function TradeRij({ g, verberg, open }: { g: TradeGroup; verberg: boolean; open: () => void }) {
   return (
-    <svg className="ring" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r={r} className="ring-spoor" />
-      <circle cx="50" cy="50" r={r} className="ring-balk" strokeDasharray={omtrek} strokeDashoffset={omtrek * (1 - waarde)} transform="rotate(-90 50 50)" />
-    </svg>
-  );
-}
-
-function Hud({ trades, dagen, status }: { trades: number; dagen: number; status: string }) {
-  const [klok, setKlok] = useState("");
-  useEffect(() => {
-    const f = () => setKlok(new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "  NY " + new Date().toLocaleTimeString("nl-BE", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" }));
-    f(); const i = setInterval(f, 1000); return () => clearInterval(i);
-  }, []);
-  return (
-    <div className="hud" aria-hidden="true">
-      <span className="hud-hoek lb" /><span className="hud-hoek rb" /><span className="hud-hoek lo" /><span className="hud-hoek ro" />
-      <div className="hud-data">
-        <span>SYS {status.toUpperCase()}</span>
-        <span>TRADES {String(trades).padStart(3, "0")}</span>
-        <span>DAGEN {String(dagen).padStart(3, "0")}</span>
-        <span>{klok}</span>
-      </div>
-      <div className="hud-schaal">{Array.from({ length: 41 }).map((_, i) => <i key={i} className={i % 5 === 0 ? "lang" : ""} />)}</div>
-    </div>
+    <button className="trade-rij" onClick={open}>
+      <span className={"badge badge-" + g.outcome}>{g.outcome}</span>
+      <span className="trade-naam">{g.master.instrument ?? "Handmatig"} {g.master.direction ? <em className={"richting " + g.master.direction}>{g.master.direction}</em> : null}</span>
+      <span className="trade-meta zacht">{[g.rows.length > 1 ? g.rows.length + " accounts" : "", fmtTime(g.master.exit_time), g.master.duration_seconds != null ? fmtDuration(g.master.duration_seconds) : ""].filter(Boolean).join(", ")}</span>
+      <Geld cent={g.pnl} verberg={verberg} className="trade-bedrag" />
+    </button>
   );
 }
 
 function Binnen({ uid, token }: { uid: string; token: string }) {
+  const [sectie, setSectieRuw] = useState<Sectie>("overzicht");
+  const [ingang, setIngang] = useState<string | null>(null);       // account waar je vanuit het overzicht naar binnen stapt
   const [periode, setPeriode] = useState<Period>("maand");
   const [verberg, setVerberg] = useState(false);
   const [toevoegen, setToevoegen] = useState(false);
   const [kaartDatum, setKaartDatum] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [hover, setHover] = useState<string | null>(null);
-  const [focus, setFocus] = useState<string | null>(null);
-  const [jarvisZeg, setJarvisZeg] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [aantalZichtbaar, setAantalZichtbaar] = useState(30);
   const toastId = useRef(1);
   const laatsteToast = useRef({ sleutel: "", t: 0 });
+
+  // de sectie staat in het adres: terugknop en bladwijzers werken
+  useEffect(() => {
+    const lees = () => { const h = location.hash.slice(1) as Sectie; setSectieRuw(SECTIES.some((s) => s.id === h) ? h : "overzicht"); };
+    lees(); window.addEventListener("hashchange", lees); return () => window.removeEventListener("hashchange", lees);
+  }, []);
+  const naar = useCallback((s: Sectie, account: string | null = null) => { setIngang(account); location.hash = s; setSectieRuw(s); window.scrollTo({ top: 0 }); }, []);
 
   useEffect(() => { try { setVerberg(localStorage.getItem("goudboek-verberg") === "1"); } catch { /* */ } }, []);
   const zetVerberg = (v: boolean) => { setVerberg(v); try { localStorage.setItem("goudboek-verberg", v ? "1" : "0"); } catch { /* */ } };
@@ -106,9 +115,10 @@ function Binnen({ uid, token }: { uid: string; token: string }) {
   }, []);
 
   const coach = useCoach(token || null, true);
+  const coachRef = useRef(coach);
   const tradesRef = useRef<Trade[]>([]);
   const verbergRef = useRef(verberg);
-  useEffect(() => { verbergRef.current = verberg; }, [verberg]);
+  useEffect(() => { verbergRef.current = verberg; coachRef.current = coach; });
 
   const onNieuw = useCallback((t: Trade) => {
     const sleutel = groupKey(t);
@@ -120,26 +130,15 @@ function Binnen({ uid, token }: { uid: string; token: string }) {
       const g = groupTrades(tradesRef.current).find((x) => x.key === sleutel);
       if (!g) return;
       meld(`${g.outcome} binnen${verbergRef.current ? "" : ": " + fmtSigned(g.pnl, false, true)}`, g.outcome);
-      coach.reageerTrade(g, tradesRef.current, todayStr());
+      coachRef.current.reageerTrade(g, tradesRef.current, todayStr());
     }, 700);
-  }, [meld, coach]);
-
-  const liveRef = useRef(coach);
-  useEffect(() => { liveRef.current = coach; });
-  const onLive = useCallback((p: import("@/lib/types").LivePos | null, vorige: import("@/lib/types").LivePos | null) => {
-    if (p) liveRef.current.reageerLive(p, vorige, tradesRef.current, todayStr());
+  }, [meld]);
+  const onLive = useCallback((p: LivePos | null, vorige: LivePos | null) => {
+    if (p) coachRef.current.reageerLive(p, vorige, tradesRef.current, todayStr());
   }, []);
 
-  const { trades, live, status, fout, voegToe, zetNotitie, verwijder } = useTrades({ actief: true, onNieuw, onLive });
-  const laatsteGezegd = useRef<string | null>(null);
-  useEffect(() => {
-    const m = coach.berichten[coach.berichten.length - 1];
-    if (!m || m.role !== "assistant" || m.kind === "chat" || laatsteGezegd.current === m.id) return;
-    if (laatsteGezegd.current === null) { laatsteGezegd.current = m.id; return; }
-    laatsteGezegd.current = m.id;
-    setJarvisZeg(m.body);
-  }, [coach.berichten]);
-  const kies = useCallback((id: string) => { setFocus(id); setTimeout(() => setOpen(id), 720); }, []);
+  const { trades, live, status, geladen, bezig, fout, voegToe, zetNotitie, verwijder } = useTrades({ actief: true, onNieuw, onLive });
+  const sy = useSyncer(uid, true);
   useEffect(() => { tradesRef.current = trades; }, [trades]);
 
   const gefilterd = useMemo(() => inPeriod(trades, periode), [trades, periode]);
@@ -149,26 +148,21 @@ function Binnen({ uid, token }: { uid: string; token: string }) {
   const allStats = useMemo(() => computeStats(trades), [trades]);
   const vandaag = todayStr();
 
-  const reeks = useMemo(() => {
-    if (stats.days.length >= 4) return [0, ...stats.days.map((d) => d.cumulative)];
-    let s = 0;
-    return [0, ...groepen.map((g) => (s += g.pnl))];
-  }, [stats.days, groepen]);
+  // open resultaat: van de copier als die draait, anders uit de lopende posities
+  const openCent = sy.online && sy.status.rek?.length ? sy.status.rek.reduce((s, r) => s + r.u, 0) : live.reduce((s, l) => s + l.unrealized_cents, 0);
+  const loopt = live.length > 0 || (sy.online && !!sy.status.rek?.some((r) => r.p > 0));
 
-  const stage: StageTrade[] = useMemo(() => groepen.slice(-18).map((g) => ({ id: g.key, pnl: g.pnl, outcome: g.outcome })), [groepen]);
-  const verdiepingen: TorenVerdieping[] = useMemo(() => {
-    const m = new Map<string, TorenVerdieping>();
+  const verdiepingen: Verdieping[] = useMemo(() => {
+    const m = new Map<string, Verdieping>();
+    for (const t of trades) { const n = t.account ?? "Handmatig"; if (!m.has(n)) m.set(n, { naam: n, pnl: 0, tp: 0, be: 0, sl: 0, trades: [] }); }
     for (const g of groepen) for (const r of g.rows) {
-      const naam = r.account ?? "Handmatig";
-      const f = m.get(naam) ?? { name: naam, pnl: 0, tekst: "", count: 0, kamers: [] };
-      f.pnl += r.pnl_cents; f.count++;
-      f.kamers.push({ id: g.key, pnl: r.pnl_cents, outcome: outcomeOf(r) });
-      m.set(naam, f);
+      const f = m.get(r.account ?? "Handmatig")!;
+      const o = outcomeOf(r);
+      f.pnl += r.pnl_cents; if (o === "TP") f.tp++; else if (o === "BE") f.be++; else f.sl++;
+      f.trades.push({ ...r, groep: g.key, note: r.note ?? g.master.note, uitkomst: o });
     }
-    return [...m.values()].map((f) => ({ ...f, tekst: fmtSigned(f.pnl, verberg, true), kamers: f.kamers.slice(-8) }));
-  }, [groepen, verberg]);
-  const hoverGroep = hover ? groepen.find((g) => g.key === hover) : null;
-  const openGroep: TradeGroup | null = open ? alleGroepen.find((g) => g.key === open) ?? null : null;
+    return [...m.values()].map((f) => ({ ...f, trades: f.trades.reverse() })).sort((a, b) => b.naam.localeCompare(a.naam));
+  }, [trades, groepen]);
 
   const perDag = useMemo(() => {
     const m = new Map<string, TradeGroup[]>();
@@ -176,165 +170,132 @@ function Binnen({ uid, token }: { uid: string; token: string }) {
     return [...m.entries()];
   }, [groepen]);
 
+  const openGroep = open ? alleGroepen.find((g) => g.key === open) ?? null : null;
   const vandaagGroepen = alleGroepen.filter((g) => g.date === vandaag);
-  const actieveLive = live[0] ?? null;
   const kaartStandaard = allStats.days.length ? allStats.days[allStats.days.length - 1].date : vandaag;
+  const statusTekst = status === "live" ? "Live" : status === "demo" ? "Voorbeeldgegevens" : status === "laden" ? "Verbinden" : "Opnieuw verbinden";
+  const nuSectie = SECTIES.find((s) => s.id === sectie)!;
 
   function exporteer() {
-    const b = new Blob([tradesToCsv(trades)], { type: "text/csv;charset=utf-8" });
-    const u = URL.createObjectURL(b);
+    const u = URL.createObjectURL(new Blob([tradesToCsv(trades)], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
-    a.href = u; a.download = `${APP_NAME.toLowerCase()}-trades.csv`; a.click();
+    a.href = u; a.download = "dalfon-trades.csv"; a.click();
     setTimeout(() => URL.revokeObjectURL(u), 3000);
   }
 
-  const statusTekst = status === "live" ? "Live" : status === "demo" ? "Demo" : status === "laden" ? "Verbinden" : "Offline";
+  const vandaagUitleg = vandaagGroepen.some((g) => g.outcome === "TP") ? "TP binnen. Je dag is klaar."
+    : allStats.todaySl >= 2 ? "Twee verliezen. Je dag is klaar."
+    : `${vandaagGroepen.length} van ${MAX_TRADES_PER_DAY} trades genomen`;
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff0c2" /><stop offset=".6" stopColor="#e8c066" /><stop offset="1" stopColor="#a87b24" /></linearGradient></defs>
-            <path d="M16 2 28 9v14L16 30 4 23V9z" fill="none" stroke="url(#gg)" strokeWidth="2" /><path d="M9 20l5-6 4 3 5-8" fill="none" stroke="url(#gg)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span className="brand-naam">{APP_NAME}</span>
-          <span className={"status status-" + status} title={status === "demo" ? "Voorbeeldgegevens. Koppel je database om je echte trades te zien (zie README)." : status === "live" ? "Nieuwe trades verschijnen vanzelf" : undefined}><i />{status === "demo" ? "Demo-gegevens" : statusTekst}</span>
+    <div className="schil">
+      <div className={"laadbalk" + (!geladen || (bezig && status !== "live") ? " aan" : "")} aria-hidden="true" />
+      <aside className="glass zij">
+        <Merk />
+        <nav className="nav" aria-label="Secties">
+          {SECTIES.map((s) => (
+            <button key={s.id} className={"nav-knop" + (sectie === s.id ? " aan" : "")} aria-current={sectie === s.id ? "page" : undefined} onClick={() => naar(s.id)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{s.icoon}</svg>{s.naam}
+              {s.id === "syncer" && loopt ? <i className="nav-stip" title="Er loopt een trade" /> : null}
+            </button>
+          ))}
+        </nav>
+        <div className="zij-onder">
+          <Toggle label="Verberg bedragen" aan={verberg} onChange={zetVerberg} />
+          <span className={"status status-" + status}><i />{statusTekst}</span>
+          {!DEMO ? <Btn soort="stil" klein onClick={() => getSupabase()?.auth.signOut()}>Uitloggen</Btn> : null}
         </div>
-        <div className="topbar-rest">
-          <div className="seg" role="group" aria-label="Periode">
-            {PERIODES.map(([k, l]) => <button key={k} className={"seg-knop" + (periode === k ? " aan" : "")} onClick={() => setPeriode(k)}>{l}</button>)}
-          </div>
-          <Toggle label="Bedragen verbergen" aan={verberg} onChange={zetVerberg} />
-          <Btn soort="goud" onClick={() => setKaartDatum(kaartStandaard)}>Kaartje maken</Btn>
-          <Btn onClick={() => setToevoegen(true)}>Trade toevoegen</Btn>
-          <Btn soort="stil" onClick={exporteer}>Exporteren</Btn>
-          {!DEMO ? <Btn soort="stil" onClick={() => getSupabase()?.auth.signOut()}>Uitloggen</Btn> : null}
-        </div>
-      </header>
+      </aside>
 
-
-      {fout ? <p className="melding melding-fout" role="alert">{fout}</p> : null}
-
-      <section className="hero glass" aria-label="Overzicht">
-        <Landscape reeks={reeks} />
-        <Hud trades={stats.count} dagen={stats.days.length} status={statusTekst} />
-        <Jarvis trades={trades} live={live} vandaag={vandaag} token={token || null} nieuwBericht={jarvisZeg} ring={stats.winrate} />
-        <div className="hero-tekst">
-          <p className="hero-label">{periode === "dag" ? "Vandaag" : periode === "week" ? "Deze week" : periode === "maand" ? "Deze maand" : "Totaal"}</p>
-          <h1 className={"hero-bedrag " + (stats.total > 0 ? "plus" : stats.total < 0 ? "min" : "nul")}>
-            {verberg ? "••••" : <CountUp waarde={stats.total} formaat={(v) => fmtSigned(Math.round(v), false, true)} />}
-          </h1>
-          <p className="hero-sub">{stats.count} {stats.count === 1 ? "trade" : "trades"} · {APP_TAGLINE}</p>
-          <div className="hero-chips">
-            <span className="mini TP">TP {stats.tp}</span><span className="mini BE">BE {stats.be}</span><span className="mini SL">SL {stats.sl}</span>
-          </div>
-        </div>
-        <div className="hero-vandaag" aria-label="Trades van vandaag">
-          <span className="hero-label">Vandaag</span>
-          <div className="pips">
-            {Array.from({ length: MAX_TRADES_PER_DAY }).map((_, i) => {
-              const g = vandaagGroepen[i];
-              return <i key={i} className={"pip" + (g ? " " + g.outcome : "")} title={g ? g.outcome : "Nog vrij"} />;
-            })}
-          </div>
-          <span className="zacht">{vandaagGroepen.length} van {MAX_TRADES_PER_DAY}</span>
-        </div>
-      </section>
-
-      <section className="kpi-grid" aria-label="Kerncijfers">
-        <Tilt className="kpi">
-          <div className="kpi-rij"><div><span className="kpi-label">Winrate</span><strong className="kpi-waarde"><CountUp waarde={Math.round(stats.winrate * 100)} formaat={(v) => Math.round(v) + "%"} /></strong></div><Ring waarde={stats.winrate} /></div>
-          <span className="zacht">{stats.tp} van {stats.count} trades eindigden in TP</span>
-        </Tilt>
-        <Tilt className="kpi">
-          <span className="kpi-label">Vandaag</span>
-          <strong className={"kpi-waarde " + (stats.todayPnl > 0 ? "plus" : stats.todayPnl < 0 ? "min" : "")}>{verberg ? "••••" : <CountUp waarde={allStats.todayPnl} formaat={(v) => fmtSigned(Math.round(v), false, true)} />}</strong>
-          <span className="zacht">{vandaagGroepen.length} van {MAX_TRADES_PER_DAY} trades gebruikt</span>
-        </Tilt>
-        <Tilt className="kpi">
-          <span className="kpi-label">Beste dag</span>
-          <strong className="kpi-waarde plus">{stats.bestDay ? (verberg ? "••••" : fmtSigned(stats.bestDay.pnl, false, true)) : "—"}</strong>
-          <span className="zacht">{stats.bestDay ? fmtDateShort(stats.bestDay.date) : "Nog geen winstdag"}</span>
-        </Tilt>
-        <Tilt className="kpi">
-          <span className="kpi-label">Gemiddelde duur</span>
-          <strong className="kpi-waarde">{fmtDuration(stats.avgDuration)}</strong>
-          <span className="zacht">per trade</span>
-        </Tilt>
-      </section>
-
-      <section className="paneel glass toren-paneel">
-        <div className="paneel-kop"><h2>Jouw toren</h2><span className="zacht">Elke account is een verdieping</span></div>
-        {verdiepingen.length ? <Toren verdiepingen={verdiepingen} onSelect={kies} /> : <p className="leeg">Nog geen accounts met trades.</p>}
-      </section>
-
-      <section className="paneel glass syncer-paneel" aria-label="Syncer">
-        <div className="paneel-kop"><h2>Syncer</h2><span className="zacht">Live per account, instellingen en kopieën</span></div>
-        <Syncer groepen={groepen} trades={trades} live={live} uid={uid} verberg={verberg} onKies={kies} />
-      </section>
-
-      <div className="rij-twee">
-        <section className="paneel glass">
-          <div className="paneel-kop"><h2>Laatste trades</h2><span className="zacht">Tik op een blokje voor details</span></div>
-          <div className="stage-wrap">
-            {stage.length ? <TradeStage trades={stage} hover={hover} gekozen={open} focus={focus} onHover={setHover} onSelect={kies} /> : <p className="leeg">Nog geen trades in deze periode.</p>}
-          </div>
-          <div className="stage-info" aria-live="polite">
-            {hoverGroep ? (
-              <><span className={"badge badge-" + hoverGroep.outcome}>{hoverGroep.outcome}</span>
-                <strong>{hoverGroep.master.instrument ?? "Handmatig"}</strong>
-                <span className="zacht">{fmtDateShort(hoverGroep.date)} · {fmtTime(hoverGroep.master.exit_time)}</span>
-                <strong className={hoverGroep.pnl > 0 ? "plus" : hoverGroep.pnl < 0 ? "min" : "nul"}>{fmtSigned(hoverGroep.pnl, verberg, true)}</strong></>
-            ) : <span className="zacht">Goud is TP, blauw is BE en rood is SL. Nieuwe trades vallen live binnen.</span>}
-          </div>
-        </section>
-        <section className="paneel glass coach-paneel">
-          <div className="paneel-kop"><h2>Je coach</h2><span className="zacht">Reageert live op je trades</span></div>
-          <CoachPanel berichten={coach.berichten} bezig={coach.bezig} live={actieveLive} verberg={verberg}
-            verstuur={(t) => coach.stuur(t, trades, actieveLive, vandaag)} />
-        </section>
-      </div>
-
-      <div className="rij-kal">
-        <section className="paneel glass">
-          <div className="paneel-kop"><h2>Kalender</h2></div>
-          <Calendar dagen={allStats.days} verberg={verberg} opDag={(d) => setKaartDatum(d)} />
-          <p className="zacht klein-tekst">Tik op een dag om er een deelbaar kaartje van te maken.</p>
-        </section>
-        <section className="paneel glass">
-          <div className="paneel-kop"><h2>Trades</h2><span className="zacht">{groepen.length} in deze periode</span></div>
-          {perDag.length === 0 ? <p className="leeg">Nog geen trades. Voeg er een toe, of wacht op je eerste automatische trade.</p> : null}
-          {perDag.slice(0, aantalZichtbaar).map(([datum, lijst]) => {
-            const som = lijst.reduce((s, g) => s + g.pnl, 0);
-            return (
-              <div key={datum} className="dag-groep">
-                <div className="dag-kop">
-                  <div><strong>{fmtDateLong(datum)}</strong><span className={"dag-som " + (som > 0 ? "plus" : som < 0 ? "min" : "nul")}>{fmtSigned(som, verberg, true)}</span></div>
-                  <Btn klein soort="stil" onClick={() => setKaartDatum(datum)}>Kaartje</Btn>
-                </div>
-                {lijst.map((g) => (
-                  <button key={g.key} className="trade-rij" onClick={() => { setFocus(g.key); setOpen(g.key); }}>
-                    <span className={"badge badge-" + g.outcome}>{g.outcome}</span>
-                    <span className="trade-naam">{g.master.instrument ?? "Handmatig"} {g.master.direction ? <em className={"richting " + g.master.direction}>{g.master.direction}</em> : null}</span>
-                    <span className="trade-meta zacht">{g.rows.length > 1 ? g.rows.length + " accounts · " : ""}{fmtTime(g.master.exit_time)}{g.master.duration_seconds != null ? " · " + fmtDuration(g.master.duration_seconds) : ""}</span>
-                    <strong className={"trade-bedrag " + (g.pnl > 0 ? "plus" : g.pnl < 0 ? "min" : "nul")}>{fmtSigned(g.pnl, verberg)}</strong>
-                  </button>
-                ))}
+      <main className="hoofd">
+        <div className="mob-kop"><Merk klein /><span className={"status status-" + status}><i />{statusTekst}</span></div>
+        <header className="pagina-kop">
+          <div><h1>{nuSectie.naam}</h1><p>{nuSectie.uitleg}</p></div>
+          <div className="pagina-acties">
+            {sectie === "trades" ? <><Btn onClick={() => setToevoegen(true)}>Trade toevoegen</Btn><Btn soort="stil" onClick={exporteer}>Exporteren</Btn></> : null}
+            {sectie === "overzicht" ? <Btn onClick={() => setKaartDatum(kaartStandaard)}>Kaartje maken</Btn> : null}
+            {sectie !== "coach" && sectie !== "syncer" ? (
+              <div className="seg" role="group" aria-label="Periode">
+                {PERIODES.map(([k, l]) => <button key={k} aria-pressed={periode === k} className={"seg-knop" + (periode === k ? " aan" : "")} onClick={() => setPeriode(k)}>{l}</button>)}
               </div>
-            );
-          })}
-          {perDag.length > aantalZichtbaar ? <div className="midden"><Btn onClick={() => setAantalZichtbaar((n) => n + 30)}>Toon meer</Btn></div> : null}
-        </section>
-      </div>
+            ) : null}
+          </div>
+        </header>
+        {fout ? <p className="melding melding-fout" role="alert">{fout}</p> : null}
 
-      <footer className="voet zacht">{APP_NAME} is een logboek, geen financieel advies. Controleer altijd de regels van je prop firm voor je een copier of bot gebruikt.</footer>
+        {!geladen ? <LaadSectie /> : sectie === "overzicht" ? (
+          <div className="sectie" key="overzicht">
+            <section className="glass held" aria-label="Je stand">
+              <div className="held-links">
+                <div>
+                  <span className="held-label">{PERIODENAAM[periode]}</span>
+                  <h2 className="held-bedrag"><Geld cent={stats.total} verberg={verberg} rond /></h2>
+                  <div className="hero-chips"><span className="mini TP">TP {stats.tp}</span><span className="mini BE">BE {stats.be}</span><span className="mini SL">SL {stats.sl}</span></div>
+                </div>
+                <div className="held-dag">
+                  <div><span className="held-label">Resultaat vandaag</span><strong><Geld cent={allStats.todayPnl} verberg={verberg} rond /></strong></div>
+                  <div><div className="pips">{Array.from({ length: MAX_TRADES_PER_DAY }).map((_, i) => { const g = vandaagGroepen[i]; return <i key={i} className={"pip" + (g ? " " + g.outcome : "")} title={g ? g.outcome : "Nog vrij"} />; })}</div>
+                    <span className="zacht" style={{ fontSize: 13.5 }}>{vandaagUitleg}</span></div>
+                </div>
+                {live[0] ? <LiveKaart p={live[0]} verberg={verberg} /> : loopt ? <div className="live-kaart"><div className="live-kop"><span className="puls" /><strong>Er loopt een trade</strong></div><Geld cent={openCent} verberg={verberg} className="live-bedrag" /></div> : null}
+              </div>
+              <div className="held-toren">
+                {verdiepingen.length ? <Gebouw compact verdiepingen={verdiepingen} verberg={verberg} onKies={setOpen} onBinnen={(n) => naar("gebouw", n)} /> : null}
+              </div>
+            </section>
+            <section className="glass cijfers" aria-label="Kerncijfers">
+              <div><span>Winrate</span><strong><CountUp waarde={stats.winrate * 100} formaat={(v) => Math.round(v) + "%"} /></strong></div>
+              <div><span>Trades</span><strong><CountUp waarde={stats.count} formaat={(v) => String(Math.round(v))} /></strong></div>
+              <div><span>Beste dag</span><strong>{stats.bestDay ? <Geld cent={stats.bestDay.pnl} verberg={verberg} rond /> : "—"}</strong></div>
+              <div><span>Slechtste dag</span><strong>{stats.worstDay ? <Geld cent={stats.worstDay.pnl} verberg={verberg} rond /> : "—"}</strong></div>
+              <div><span>Gemiddelde duur</span><strong>{fmtDuration(stats.avgDuration)}</strong></div>
+            </section>
+            <section className="glass paneel"><div className="paneel-kop"><h2>Verloop</h2><span className="zacht">Tik op een dag voor een kaartje</span></div><Verloop dagen={stats.days} verberg={verberg} opDag={setKaartDatum} /></section>
+            <div className="rij-twee">
+              <section className="glass paneel">
+                <div className="paneel-kop"><h2>Laatste trades</h2><Btn soort="stil" klein onClick={() => naar("trades")}>Alle trades</Btn></div>
+                {groepen.length ? groepen.slice(-5).reverse().map((g) => <TradeRij key={g.key} g={g} verberg={verberg} open={() => setOpen(g.key)} />) : <p className="leeg">Nog geen trades in deze periode.</p>}
+              </section>
+              <section className="glass paneel">
+                <div className="paneel-kop"><h2>Per account</h2></div>
+                <div className="accounts">{[...verdiepingen].reverse().map((v) => (
+                  <button key={v.naam} className="account-rij" onClick={() => naar("gebouw", v.naam)}><strong title={v.naam}>{kortAccount(v.naam)}</strong><Geld cent={v.pnl} verberg={verberg} rond /><small>{v.trades.length} trades, TP {v.tp}, SL {v.sl}</small></button>
+                ))}</div>
+              </section>
+            </div>
+          </div>
+        ) : sectie === "gebouw" ? (
+          verdiepingen.length ? <Gebouw key="gebouw" verdiepingen={verdiepingen} verberg={verberg} onKies={setOpen} start={ingang} geblokkeerd={!!openGroep} /> : <div className="glass paneel"><p className="leeg">Zodra er trades zijn, krijgt elk account hier zijn verdieping.</p></div>
+        ) : sectie === "trades" ? (
+          <div className="sectie" key="trades"><div className="rij-kal">
+            <section className="glass paneel"><Calendar dagen={allStats.days} verberg={verberg} opDag={setKaartDatum} /><p className="zacht klein-tekst">Tik op een dag om er een deelbaar kaartje van te maken.</p></section>
+            <section className="glass paneel">
+              <div className="paneel-kop"><h2>{groepen.length} {groepen.length === 1 ? "trade" : "trades"}</h2><Geld cent={stats.total} verberg={verberg} rond className="dag-som" /></div>
+              {perDag.length === 0 ? <p className="leeg">Nog geen trades in deze periode.</p> : null}
+              {perDag.slice(0, aantalZichtbaar).map(([datum, lijst]) => (
+                <div key={datum} className="dag-groep">
+                  <div className="dag-kop"><div><strong>{fmtDateLong(datum)}</strong><Geld cent={lijst.reduce((s, g) => s + g.pnl, 0)} verberg={verberg} rond className="dag-som" /></div><Btn klein soort="stil" onClick={() => setKaartDatum(datum)}>Kaartje</Btn></div>
+                  {lijst.map((g) => <TradeRij key={g.key} g={g} verberg={verberg} open={() => setOpen(g.key)} />)}
+                </div>
+              ))}
+              {perDag.length > aantalZichtbaar ? <div className="midden"><Btn onClick={() => setAantalZichtbaar((n) => n + 30)}>Toon meer</Btn></div> : null}
+            </section>
+          </div></div>
+        ) : sectie === "syncer" ? (
+          <Syncer key="syncer" sy={sy} groepen={alleGroepen} trades={trades} live={live} verberg={verberg} onKies={setOpen} />
+        ) : (
+          <section className="glass paneel sectie" key="coach"><CoachPanel berichten={coach.berichten} bezig={coach.bezig} live={live[0] ?? null} verberg={verberg} verstuur={(t) => coach.stuur(t, trades, live[0] ?? null, vandaag)} /></section>
+        )}
+        <footer className="voet zacht">{APP_NAME} is een logboek, geen financieel advies.
+          <span className="mob-alleen"> <button className="tekstknop" onClick={() => zetVerberg(!verberg)}>{verberg ? "Toon bedragen" : "Verberg bedragen"}</button>{!DEMO ? <button className="tekstknop" onClick={() => getSupabase()?.auth.signOut()}>Uitloggen</button> : null}</span>
+        </footer>
+      </main>
 
+      <Jarvis trades={trades} live={live} vandaag={vandaag} token={token || null} />
       {toevoegen ? <AddTrade sluit={() => setToevoegen(false)} opslaan={async (t) => { const f = await voegToe(t); if (!f) meld("Trade opgeslagen"); return f; }} /> : null}
       {kaartDatum ? <ShareCard datum={kaartDatum} trades={trades} sluit={() => setKaartDatum(null)} meld={meld} /> : null}
-      {openGroep ? <TradeDrawer groep={openGroep} verberg={verberg} sluit={() => { setOpen(null); setFocus(null); }} zetNotitie={zetNotitie} verwijder={verwijder} uid={DEMO ? null : uid} /> : null}
+      {openGroep ? <TradeDrawer key={openGroep.key} groep={openGroep} verberg={verberg} sluit={() => setOpen(null)} zetNotitie={zetNotitie} verwijder={verwijder} uid={DEMO ? null : uid} /> : null}
       <Toasts lijst={toasts} sluit={(id) => setToasts((x) => x.filter((t) => t.id !== id))} />
     </div>
   );
 }
-
-export type { Outcome };
-void outcomeOf; void fmtMoney;

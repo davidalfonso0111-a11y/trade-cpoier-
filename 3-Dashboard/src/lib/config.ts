@@ -1,5 +1,5 @@
 // Pas hier de naam en de standaardinstellingen aan. Alles is bedoeld om zonder programmeerwerk te wijzigen.
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Goudboek";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "DALFON Trading";
 export const APP_TAGLINE = "Je trades, je regels, live.";
 export const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || "USD";
 export const LOCALE = process.env.NEXT_PUBLIC_LOCALE || "nl-BE";

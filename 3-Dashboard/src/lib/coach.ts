@@ -1,4 +1,4 @@
-import { fmtMoney, fmtDuration } from "./format";
+import { fmtDateLong, fmtMoney, fmtDuration } from "./format";
 import { MAX_DAILY_LOSS_USD, MAX_TRADES_PER_DAY } from "./config";
 import { computeStats, groupTrades } from "./stats";
 import type { LivePos, Trade, TradeGroup } from "./types";
@@ -91,13 +91,27 @@ export function lokaleChat(vraag: string, trades: Trade[], vandaag: string): str
   const q = vraag.toLowerCase();
   const s = computeStats(trades);
   const dag = groupTrades(trades).filter((g) => g.date === vandaag);
-  if (/(vandaag|today)/.test(q)) return dag.length
-    ? `Vandaag ${dag.length} trade${dag.length > 1 ? "s" : ""}: ${dag.map((g) => g.outcome).join(", ")}. Totaal ${fmtMoney(s.todayPnl)}. Limiet is ${MAX_TRADES_PER_DAY} trades.`
-    : "Vandaag nog geen trades. Wacht op je setup binnen je venster.";
-  if (/(winrate|win rate|percentage)/.test(q)) return `Je winrate is ${Math.round(s.winrate * 100)}% over ${s.count} trades: ${s.tp} TP, ${s.be} BE en ${s.sl} SL. Een winrate zegt weinig zonder de verhouding tussen winst en verlies, kijk ook daarnaar.`;
-  if (/(beste|best)/.test(q)) return s.bestDay ? `Je beste dag was ${s.bestDay.date} met ${fmtMoney(s.bestDay.pnl)}.` : "Er is nog geen winstgevende dag.";
-  if (/(slechtste|worst)/.test(q)) return s.worstDay ? `Je slechtste dag was ${s.worstDay.date} met ${fmtMoney(s.worstDay.pnl)}.` : "Er is nog geen verliesdag.";
-  return "Ik kan vragen over je trades beantwoorden met je cijfers (vandaag, winrate, beste dag). Voor een echt gesprek, zoals waarom je trades verlies geven of hoe je je regels beter volgt, is een AI-sleutel nodig. Zie het stappenplan in de README.";
+  const over = Math.max(0, MAX_TRADES_PER_DAY - dag.length);
+  if (/(hoeveel|nog).*(trades?|over)|mag ik|nu doen|stoppen/.test(q)) {
+    if (dag.some((g) => g.outcome === "TP")) return "Je hebt vandaag een TP, dus volgens je regels is je dag klaar.";
+    if (s.todaySl >= 2) return "Je hebt twee verliezen vandaag, dus volgens je regels stop je nu.";
+    return over ? `Volgens je teller heb je vandaag nog ${over} ${over === 1 ? "trade" : "trades"} over.` : "Je hebt je maximum aantal trades voor vandaag bereikt.";
+  }
+  if (/(vandaag|today|mijn dag)/.test(q)) return dag.length
+    ? `Vandaag ${dag.length} ${dag.length > 1 ? "trades" : "trade"}: ${dag.map((g) => g.outcome).join(", ")}. Samen ${fmtMoney(s.todayPnl, false, true)}.`
+    : "Je hebt vandaag nog geen trades.";
+  if (/(winrate|win rate|percentage)/.test(q)) return `Je winrate is ${Math.round(s.winrate * 100)}% over ${s.count} trades: ${s.tp} TP, ${s.be} BE en ${s.sl} SL.`;
+  if (/(beste|best)/.test(q)) return s.bestDay ? `Je beste dag was ${fmtDateLong(s.bestDay.date)} met ${fmtMoney(s.bestDay.pnl, false, true)}.` : "Er is nog geen dag met winst.";
+  if (/(slechtste|worst)/.test(q)) return s.worstDay ? `Je slechtste dag was ${fmtDateLong(s.worstDay.date)} met ${fmtMoney(s.worstDay.pnl, false, true)}.` : "Er is nog geen dag met verlies.";
+  if (/(account)/.test(q)) {
+    const m = new Map<string, number>();
+    for (const t of trades) m.set(t.account ?? "Handmatig", (m.get(t.account ?? "Handmatig") ?? 0) + t.pnl_cents);
+    const l = [...m.entries()].sort((a, b) => b[1] - a[1]);
+    return l.length ? `Je hebt ${l.length} ${l.length === 1 ? "account" : "accounts"}. ${l[0][0]} staat het best met ${fmtMoney(l[0][1], false, true)}.` : "Er zijn nog geen accounts met trades.";
+  }
+  if (/(laatste|vorige)/.test(q)) { const g = groupTrades(trades).pop(); return g ? `Je laatste trade was ${g.master.instrument ?? "handmatig"} ${g.master.direction ?? ""} op ${fmtDateLong(g.date)}: ${g.outcome}, ${fmtMoney(g.pnl, false, true)}.` : "Er zijn nog geen trades."; }
+  if (/(totaal|winst|verlies|hoeveel)/.test(q)) return `Je totaal staat op ${fmtMoney(s.total, false, true)} over ${s.count} trades.`;
+  return "Dat kan ik nog niet beantwoorden. Vraag me naar vandaag, je winrate, je totaal, je accounts, je laatste trade of je beste dag.";
 }
 
 export async function vraagCoach(

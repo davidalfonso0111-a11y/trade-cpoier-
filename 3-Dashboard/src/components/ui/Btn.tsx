@@ -1,9 +1,9 @@
 "use client";
 import { useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
-type Soort = "goud" | "glas" | "stil" | "gevaar";
+type Soort = "hoofd" | "glas" | "stil" | "gevaar";
 
-// Knop die echt voelt: indrukken met diepte, gouden golfje op de plek van je vinger, korte trilling op de telefoon.
+// Knop die echt voelt: indrukken met diepte, lichtgolfje op de plek van je vinger, korte trilling op de telefoon.
 export function Btn({ soort = "glas", klein, children, className = "", onPointerDown, ...rest }:
   { soort?: Soort; klein?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const ref = useRef<HTMLButtonElement>(null);
