@@ -1,0 +1,26 @@
+# TradingSyncer instellingen. Regels met # ervoor worden genegeerd.
+# Zet dit bestand in: Documenten\NinjaTrader 8\TradingSyncer.config.txt
+# Je hoeft NinjaTrader niet te herstarten: het bestand wordt elke 10 seconden herlezen.
+
+# Het account waarop JIJ tradet (de naam exact zoals in NinjaTrader, tabblad Accounts)
+master=VUL_HIER_JE_HOOFDACCOUNT_IN
+
+# ja = alleen meekijken, er wordt niets gekopieerd (zie het Log). Zet op nee als alles klopt.
+testmodus=ja
+
+# Afronden van aantallen bij een vermenigvuldiger: dichtbij, omlaag of omhoog
+afronden=dichtbij
+
+# Telegram-melding als een kopie mislukt (optioneel). Token van jouw eigen bot via @BotFather.
+# Chat-id: stuur je bot een bericht en open https://api.telegram.org/bot<TOKEN>/getUpdates
+telegram_token=
+telegram_chat=
+
+# Een regel per volger (accounts die je trade overnemen):
+#   modus = vast   -> altijd dit aantal contracten
+#   modus = factor -> aantal van het hoofdaccount x waarde (0.5 = de helft, 2 = dubbel)
+#   instrumenten   -> leeg = alles kopieren, anders bijvoorbeeld MNQ,NQ
+#   max            -> maximaal aantal contracten dat dit account tegelijk open mag hebben
+#   aan            -> ja of nee, om een account tijdelijk uit te zetten
+volger=VOLGER_ACCOUNT_1; aan=ja; modus=factor; waarde=1; instrumenten=; max=10
+volger=VOLGER_ACCOUNT_2; aan=ja; modus=vast; waarde=2; instrumenten=MNQ,NQ; max=10

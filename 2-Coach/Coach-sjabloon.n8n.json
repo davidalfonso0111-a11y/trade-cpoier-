@@ -1,0 +1,2521 @@
+{
+ "name": "Trading-coach - regels bewaken (sjabloon)",
+ "nodes": [
+  {
+   "parameters": {
+    "updates": [
+     "message",
+     "callback_query"
+    ],
+    "additionalFields": {}
+   },
+   "id": "06462d48-7a35-4ecb-9a98-3fc6ed3aedde",
+   "name": "Bericht of knop van jou",
+   "type": "n8n-nodes-base.telegramTrigger",
+   "typeVersion": 1.5,
+   "position": [
+    0,
+    208
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "n1",
+       "name": "source",
+       "type": "string",
+       "value": "={{ $json.body?.event ? \"ninja\" : (($json.callback_query || $json.message) ? \"telegram\" : \"schedule\") }}"
+      },
+      {
+       "id": "n2",
+       "name": "chatId",
+       "type": "string",
+       "value": "={{ String($json.callback_query?.message?.chat?.id ?? $json.message?.chat?.id ?? \"\") }}"
+      },
+      {
+       "id": "n3",
+       "name": "data",
+       "type": "string",
+       "value": "={{ $json.body?.event ? (\"ninja_\" + $json.body.event + ($json.body.result ? \"_\" + $json.body.result : \"\")) : ($json.callback_query?.data ?? $json.message?.text ?? (($json.callback_query || $json.message) ? \"\" : 'tick')) }}"
+      },
+      {
+       "id": "n4",
+       "name": "callbackId",
+       "type": "string",
+       "value": "={{ $json.callback_query?.id ?? \"\" }}"
+      },
+      {
+       "id": "n5",
+       "name": "secret",
+       "type": "string",
+       "value": "={{ $json.body?.secret ?? \"\" }}"
+      },
+      {
+       "id": "n6",
+       "name": "pnl",
+       "type": "string",
+       "value": "={{ String($json.body?.pnl ?? \"\") }}"
+      },
+      {
+       "id": "n7",
+       "name": "raw",
+       "type": "string",
+       "value": "={{ $json.body ? JSON.stringify($json.body) : \"\" }}"
+      },
+      {
+       "id": "n9",
+       "name": "photoId",
+       "type": "string",
+       "value": "={{ $json.message?.photo ? $json.message.photo[$json.message.photo.length - 1].file_id : \"\" }}"
+      },
+      {
+       "id": "n10",
+       "name": "caption",
+       "type": "string",
+       "value": "={{ $json.message?.caption ?? \"\" }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "813a62e7-6e23-4a43-83c2-2e91c67bac91",
+   "name": "Normaliseer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.5,
+   "position": [
+    288,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "* * * * *"
+      }
+     ]
+    }
+   },
+   "id": "ea4cefb2-4c95-47ff-8929-3fb0aaf0d89e",
+   "name": "Elke minuut",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.4,
+   "position": [
+    0,
+    448
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "",
+     "cachedResultName": "trading_instellingen"
+    },
+    "returnAll": true
+   },
+   "id": "8a65ab4c-f7f0-420b-b993-e02e21bb7d67",
+   "name": "Haal instellingen",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    464,
+    320
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "",
+     "cachedResultName": "trading_dagen"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "datum",
+       "keyValue": "={{ $now.setZone(\"Europe/Brussels\").toFormat(\"yyyy-MM-dd\") }}"
+      }
+     ]
+    },
+    "returnAll": true
+   },
+   "id": "951820b5-7f58-4368-97f7-0d2a7d244b03",
+   "name": "Haal dag vandaag",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    640,
+    320
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "",
+     "cachedResultName": "trading_dagen"
+    },
+    "returnAll": true
+   },
+   "id": "26cf1812-de1a-4e98-bf6a-e3a8e81a44c3",
+   "name": "Haal alle dagen",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    816,
+    320
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "",
+     "cachedResultName": "trading_trades"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "datum",
+       "keyValue": "={{ $now.setZone(\"Europe/Brussels\").toFormat(\"yyyy-MM-dd\") }}"
+      }
+     ]
+    },
+    "returnAll": true
+   },
+   "id": "6490ab18-ff35-47b8-b810-68ddb8bdc370",
+   "name": "Haal trades vandaag",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    992,
+    320
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// ===== JOUW INSTELLINGEN =====\n// Dit blok staat in 3 nodes (Beslis volgens regels, Maak dashboardrij, Bepaal lockout). Pas het overal hetzelfde aan.\nconst GEHEIM = 'VERVANG_MET_EEN_EIGEN_GEHEIM';        // moet gelijk zijn aan Secret in TradingCoachBridge.cs\nconst VENSTER_START = '09:00';                         // begin van je tradingvenster, in markttijd (New York)\nconst VENSTER_EIND = '11:30';                          // einde van je tradingvenster, in markttijd (New York)\nconst TZ_JIJ = 'Europe/Brussels';                      // jouw tijdzone (berichten worden in jouw tijd getoond)\nconst TZ_MARKT = 'America/New_York';                   // tijdzone van de markt\nconst MAX_TRADES = 3;                                  // maximaal aantal trades per dag\nconst MAX_VERLIES = 700;                               // maximaal verlies per dag in dollar\nconst MAX_VERLIEZEN = 2;                               // na zoveel verliezen (SL) stop je voor de dag\nconst FEESTDAGEN_STOPPEN = true;                       // geen trading op Amerikaanse feestdagen\nconst NAAM = 'Je maat';                                // hoe de partner jou in meldingen noemt\nconst PARTNERCODE_INST = '1234';                       // code die je partner in Telegram typt om mee te kijken\nconst DASHBOARD_USER_ID = 'VERVANG_MET_JOUW_DASHBOARD_USER_ID';   // alleen nodig voor het dashboard\n// ===== EINDE INSTELLINGEN =====\nconst MAXTR = MAX_TRADES;\nconst MAXLOSS = MAX_VERLIES;\nconst PARTNERCODE = PARTNERCODE_INST;\nconst NINJASECRET = GEHEIM;\nconst DASH_USER = DASHBOARD_USER_ID;\nconst NL = String.fromCharCode(10);\nconst norm = $('Normaliseer').first().json;\nconst now = $now.setZone(TZ_JIJ);\nconst datum = now.toFormat('yyyy-MM-dd');\nconst tijd = now.toFormat('HH:mm');\nconst nowISO = $now.toUTC().toISO();\nconst nowMs = $now.toMillis();\nconst nowNY = $now.setZone(TZ_MARKT);\nconst tijdNY = nowNY.toFormat('HH:mm');\nconst datumNY = nowNY.toFormat('yyyy-MM-dd');\nconst weekdagOk = nowNY.weekday <= 5;\nconst inVenster = tijdNY >= VENSTER_START && tijdNY < VENSTER_EIND;\nconst vStart = nowNY.set({ hour: +VENSTER_START.split(':')[0], minute: +VENSTER_START.split(':')[1], second: 0 }).setZone(TZ_JIJ).toFormat('HH:mm');\nconst vEind = nowNY.set({ hour: +VENSTER_EIND.split(':')[0], minute: +VENSTER_EIND.split(':')[1], second: 0 }).setZone(TZ_JIJ).toFormat('HH:mm');\nconst VENSTER = vStart + ' - ' + vEind;\n\n// ---------- Amerikaanse feestdagen (federale, met verschuiving) + Goede Vrijdag ----------\nfunction pad(n) { return String(n).padStart(2, '0'); }\nfunction ymd(y, m, d) { return y + '-' + pad(m) + '-' + pad(d); }\nfunction nthWeekday(y, m, wd, n) { const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return ymd(y, m, 1 + ((wd - first + 7) % 7) + (n - 1) * 7); }\nfunction lastWeekday(y, m, wd) { const l = new Date(Date.UTC(y, m, 0)); return ymd(y, m, l.getUTCDate() - ((l.getUTCDay() - wd + 7) % 7)); }\nfunction observed(y, m, d) { const dt = new Date(Date.UTC(y, m - 1, d)); const w = dt.getUTCDay(); if (w === 6) dt.setUTCDate(d - 1); else if (w === 0) dt.setUTCDate(d + 1); return ymd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); }\nfunction easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return [mo, da]; }\nfunction feestdagen(y) {\n  const ea = easter(y); const gf = new Date(Date.UTC(y, ea[0] - 1, ea[1] - 2));\n  return [observed(y, 1, 1), nthWeekday(y, 1, 1, 3), nthWeekday(y, 2, 1, 3), lastWeekday(y, 5, 1), observed(y, 6, 19), observed(y, 7, 4), nthWeekday(y, 9, 1, 1), nthWeekday(y, 10, 1, 2), observed(y, 11, 11), nthWeekday(y, 11, 4, 4), observed(y, 12, 25), ymd(gf.getUTCFullYear(), gf.getUTCMonth() + 1, gf.getUTCDate())];\n}\nfunction isFeestdag(s) { const y = Number(s.slice(0, 4)); return feestdagen(y).concat(feestdagen(y + 1)).indexOf(s) >= 0; }\nconst feest = FEESTDAGEN_STOPPEN && isFeestdag(datumNY);\n\n// ---------- gegevens ----------\nconst inst = $('Haal instellingen').all().map(i => i.json).filter(r => r.chat_id);\nconst dagRows = $('Haal dag vandaag').all().map(i => i.json).filter(r => r.datum);\nconst alleDagen = $('Haal alle dagen').all().map(i => i.json).filter(r => r.datum);\nconst trades = $('Haal trades vandaag').all().map(i => i.json).filter(r => r.datum).sort((a, b) => a.nr - b.nr);\nconst uitlegAlle = $('Haal uitleg-lijst').all().map(i => i.json).filter(r => r.trade_key);\n\nconst geregistreerd = inst.length ? String(inst[0].chat_id) : '';\nconst partnerChat = inst.length ? String(inst[0].partner_chat_id || '') : '';\nconst chatId = norm.chatId || geregistreerd;\nlet data = String(norm.data || '').trim();\nconst bron = norm.source;\n\nconst out = { chatId: chatId, callbackId: norm.callbackId || '', text: '', keyboard: 'geen', writeDag: false, dag: {}, writeTrade: false, trade: {}, writeSettings: false, settings: {}, partnerChatId: partnerChat, partnerText: '', writeHart: false, hart: {}, writeUitleg: false, uitleg: [], writeNote: false, note: {}, fotoActie: false, foto: {} };\n\nfunction meld(t) { out.partnerText = out.partnerText ? out.partnerText + NL + NL + t : t; }\nfunction zeg(t) { out.text = out.text ? out.text + NL + NL + t : t; }\n\nconst r0 = dagRows[0] || {};\nconst dag = {\n  datum: datum,\n  sessie_open: !!r0.sessie_open,\n  gesloten: !!r0.gesloten,\n  stopreden: r0.stopreden || '',\n  start_reden: r0.start_reden || '',\n  pauze_tot: r0.pauze_tot || '',\n  verlies_totaal: Number(r0.verlies_totaal) || 0,\n  regels_gevolgd: r0.regels_gevolgd || '',\n  trigger_reden: r0.trigger_reden || '',\n  trade_lopend: !!r0.trade_lopend,\n  setup_vraag_om: r0.setup_vraag_om || '',\n  setup_antwoord: r0.setup_antwoord || '',\n  grace_tot: r0.grace_tot || '',\n  toegang_gemeld: !!r0.toegang_gemeld,\n  rest_trade: !!r0.rest_trade\n};\nconst hart = { hartslag: r0.hartslag || '', open_posities: Number(r0.open_posities) || 0, offline_gemeld: !!r0.offline_gemeld };\nconst seq = trades.map(t => t.uitslag);\nconst graceActief = dag.setup_antwoord === 'ja' && !!dag.grace_tot && nowISO < dag.grace_tot;\nconst hartVers = !!hart.hartslag && (nowMs - Date.parse(hart.hartslag)) < 180000;\n\nconst REGELS = 'Jouw regels:' + NL + '1. Alleen traden tussen ' + vStart + ' en ' + vEind + ' (' + VENSTER_START + ' - ' + VENSTER_EIND + ' New York)' + NL + '2. Maximaal ' + MAXTR + ' trades per dag' + NL + '3. Een TP = meteen stoppen' + NL + '4. ' + MAX_VERLIEZEN + ' verliezen = stoppen' + NL + '5. BE gevolgd door SL = stoppen' + NL + '6. BE en BE = nog 1 trade, dan stoppen' + NL + '7. Maximaal $' + MAXLOSS + ' verlies per dag' + NL + '8. Geen trading op Amerikaanse feestdagen' + NL + '9. Om ' + vEind + ' vraag ik of er een setup vormt. Zit je al in een trade, dan maak je hem af.';\nconst REGELS_PARTNER = 'Zijn regels:' + NL + 'Alleen traden tussen ' + vStart + ' en ' + vEind + ', maximaal ' + MAXTR + ' trades per dag, een winnende trade betekent stoppen, ' + MAX_VERLIEZEN + ' verliezen betekent stoppen, en er is een daglimiet op verlies. Op Amerikaanse feestdagen geen trading.';\nconst REVOKED = '\\ud83d\\udd12 Access revoked. See you tomorrow.';\n\nfunction beoordeel(s, verlies) {\n  const sl = s.filter(x => x === 'SL').length;\n  if (s.indexOf('TP') >= 0) return 'Winst binnen, klaar voor vandaag.';\n  if (sl >= MAX_VERLIEZEN) return MAX_VERLIEZEN + ' verliezen vandaag.';\n  const iBE = s.indexOf('BE');\n  if (iBE >= 0 && s.slice(iBE + 1).indexOf('SL') >= 0) return 'BE gevolgd door SL.';\n  if (verlies >= MAXLOSS) return 'Daglimiet van $' + MAXLOSS + ' bereikt.';\n  if (s.length >= MAXTR) return 'Maximaal ' + MAXTR + ' trades bereikt.';\n  return '';\n}\n\nfunction streakTelling() {\n  const map = {};\n  alleDagen.forEach(r => { map[r.datum] = r.regels_gevolgd || ''; });\n  map[dag.datum] = dag.regels_gevolgd || '';\n  const dagen = Object.keys(map).sort().reverse();\n  let n = 0;\n  for (let i = 0; i < dagen.length; i++) {\n    if (map[dagen[i]] === 'ja') { n++; }\n    else if (map[dagen[i]] === '' && dagen[i] === dag.datum) { continue; }\n    else { break; }\n  }\n  return n;\n}\n\nfunction statusTekst() {\n  const uitslag = seq.length ? seq.join(' - ') : 'nog geen';\n  let t = 'Status ' + datum + ' (' + tijd + ')' + NL;\n  t += 'Venster ' + VENSTER + ': ' + (feest ? 'dicht (US-feestdag)' : (inVenster ? 'nu open' : (graceActief ? 'extra tijd actief' : 'nu dicht'))) + NL;\n  t += 'Trades vandaag: ' + seq.length + ' van ' + MAXTR + ' (' + uitslag + ')' + NL;\n  t += 'Verlies vandaag: $' + Math.round(dag.verlies_totaal) + ' van $' + MAXLOSS + NL;\n  t += (dag.gesloten ? 'Dag: GESLOTEN - ' + dag.stopreden : 'Dag: open') + NL;\n  const openU = uitlegAlle.filter(r => r.status === 'open').length;\n  t += 'Trades zonder uitleg: ' + openU + NL;\n  t += 'NinjaTrader: ' + (hartVers ? 'verbonden' : 'GEEN SIGNAAL') + NL;\n  t += 'Meekijker gekoppeld: ' + (partnerChat ? 'ja' : 'nee (zij typt /partner ' + PARTNERCODE + ' in de bot)') + NL;\n  t += 'Streak regels gevolgd: ' + streakTelling() + ' dag(en)';\n  return t;\n}\n\nfunction vensterBlok() {\n  if (!weekdagOk) return 'Het is weekend. Geen trading vandaag.';\n  if (feest) return 'Amerikaanse feestdag. Geen trading vandaag.';\n  if (dag.gesloten) return 'Vandaag is afgesloten: ' + dag.stopreden;\n  if (!inVenster && !graceActief) return tijdNY < VENSTER_START ? 'Je venster opent pas om ' + vStart + '. Nu is het ' + tijd + '.' : 'Je venster is gesloten (na ' + vEind + '). Nu is het ' + tijd + '.';\n  return '';\n}\n\nfunction sluitDag(reden) {\n  dag.gesloten = true; dag.sessie_open = false; dag.trade_lopend = false;\n  if (!dag.stopreden) dag.stopreden = reden;\n  out.writeDag = true; out.dag = dag;\n}\n\nfunction volgende21() {\n  let t = now.set({ hour: 21, minute: 0, second: 0, millisecond: 0 });\n  if (t <= now) t = t.plus({ days: 1 });\n  return t.toUTC().toISO();\n}\n\nfunction klaar() {\n  const schoon = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  out.text = schoon(out.text);\n  // de partner krijgt nooit bedragen\n  out.partnerText = schoon(out.partnerText.replace(/\\$\\s?[\\d.,]+/g, '').replace(/[\\d.,]+\\s?(usd|dollar)/gi, ''));\n  if (out.writeDag) out.dag = dag;\n  return [{ json: out }];\n}\n\nconst stil = () => { out.keyboard = 'stil'; return [{ json: out }]; };\n\nif (!chatId) return stil();\n\n// ---------- berichten van iemand anders dan jou ----------\nif (bron === 'telegram' && geregistreerd && chatId !== geregistreerd) {\n  if (data.indexOf('/partner') === 0) {\n    const code = data.split(' ')[1] || '';\n    if (code === PARTNERCODE) {\n      out.writeSettings = true; out.settings = { chat_id: geregistreerd, partner_chat_id: chatId };\n      out.text = 'Je bent nu gekoppeld als meekijker van de trading-coach. Je krijgt alle meldingen, ook de screenshots en uitleg bij zijn trades. Bedragen zie je niet.';\n    } else {\n      out.text = 'Dat is niet de juiste code.';\n    }\n    out.keyboard = 'geen';\n    return klaar();\n  }\n  if (chatId === partnerChat) {\n    out.text = 'Je kijkt mee met de trading-coach. Je kunt hier niets instellen, je krijgt vanzelf meldingen.';\n    out.keyboard = 'geen';\n    return klaar();\n  }\n  return stil();\n}\n\n// ---------- planning: elke minuut ----------\nif (bron === 'schedule') {\n  let kb = 'geen';\n\n  // 1) venster opent\n  if (weekdagOk && tijdNY >= VENSTER_START && tijdNY < VENSTER_EIND && !dag.toegang_gemeld) {\n    dag.toegang_gemeld = true; out.writeDag = true;\n    if (feest) {\n      sluitDag('Amerikaanse feestdag');\n      zeg('\\ud83c\\udfe6 Amerikaanse feestdag. Geen trading vandaag. \\ud83d\\udd12 Access locked.');\n      meld('\\ud83c\\udfe6 Amerikaanse feestdag. Geen trading vandaag, hij blijft op slot.');\n    } else if (!dag.gesloten) {\n      zeg('\\u2705 Trading access granted (' + VENSTER + ').' + NL + NL + REGELS);\n      meld('\\u2705 Trading access granted (' + VENSTER + ').' + NL + NL + REGELS_PARTNER);\n    }\n  }\n\n  // 2) einde venster\n  if (weekdagOk && !feest && tijdNY >= VENSTER_EIND && tijdNY < '13:00' && dag.toegang_gemeld && !dag.setup_vraag_om && !dag.gesloten && !dag.rest_trade) {\n    if (hartVers && hart.open_posities > 0) {\n      dag.rest_trade = true; out.writeDag = true;\n      zeg('Je venster is gesloten, maar je zit in een trade. Maak hem af. Stop en target blijven staan, bijkopen kan niet. Zodra hij TP, BE of SL is, volgt de lockout.');\n      meld('Het venster is gesloten. Hij zit nog in een trade en mag die afmaken. Daarna volgt de lockout.');\n    } else {\n      dag.setup_vraag_om = nowISO; dag.setup_antwoord = ''; out.writeDag = true;\n      zeg('Is there a setup forming?' + NL + 'Je hebt 5 minuten om te antwoorden. Geen antwoord = lockout.');\n      kb = 'reden';\n      meld('Het venster is gesloten. De bot vroeg of er een setup vormt, hij heeft 5 minuten om te antwoorden.');\n    }\n  }\n\n  // 3) vraag verlopen of extra tijd voorbij\n  if (dag.setup_vraag_om && !dag.setup_antwoord && !dag.gesloten && (nowMs - Date.parse(dag.setup_vraag_om)) >= 300000) {\n    sluitDag('Geen antwoord op de setup-vraag');\n    zeg(REVOKED + NL + 'Geen antwoord binnen 5 minuten.');\n    meld(REVOKED + ' Hij gaf geen antwoord op de setup-vraag.');\n    kb = 'geen';\n  }\n  if (dag.setup_antwoord === 'ja' && dag.grace_tot && nowISO >= dag.grace_tot && !dag.gesloten) {\n    if (hartVers && hart.open_posities > 0) {\n      if (!dag.rest_trade) {\n        dag.rest_trade = true; out.writeDag = true;\n        zeg('De 15 minuten zijn om, maar je zit in een trade. Maak hem af, daarna lockout.');\n        meld('De extra tijd is voorbij. Hij zit in een trade en mag die afmaken. Daarna lockout.');\n      }\n    } else {\n      sluitDag('Geen trade gestart binnen 15 minuten');\n      zeg(REVOKED + NL + 'Je zat na 15 minuten niet in een trade.');\n      meld(REVOKED + ' Hij zat na de extra 15 minuten niet in een trade.');\n      kb = 'geen';\n    }\n  }\n\n  // 4) NinjaTrader nog aan?\n  if (weekdagOk && !feest && tijdNY >= '08:30' && tijdNY < '16:00') {\n    const leeftijd = hart.hartslag ? (nowMs - Date.parse(hart.hartslag)) / 60000 : 999;\n    if (leeftijd > 10 && !hart.offline_gemeld) {\n      hart.offline_gemeld = true;\n      out.writeHart = true; out.hart = { datum: datum, hartslag: hart.hartslag, open_posities: hart.open_posities, offline_gemeld: true };\n      zeg('\\u26a0\\ufe0f NinjaTrader staat uit of heeft geen verbinding (al meer dan 10 minuten geen signaal). Zet hem weer aan.');\n      meld('\\u26a0\\ufe0f NinjaTrader staat uit of heeft geen verbinding. Zijn trading-bewaking werkt nu niet.');\n    }\n  }\n\n  // 5) herinneringen voor uitleg\n  const open = uitlegAlle.filter(r => r.status === 'open');\n  const due = open.filter(r => r.volgende_om && r.volgende_om <= nowISO);\n  if (due.length) {\n    let t = '\\ud83d\\udcf8 Nog geen uitleg bij:' + NL;\n    due.forEach(r => { t += '\\u2022 ' + r.datum + ' ' + r.omschrijving + NL; });\n    t += 'Stuur je screenshot(s) en typ je uitleg. Het komt automatisch in je dashboard.';\n    zeg(t);\n    if (kb === 'geen') kb = 'resultaat';\n    due.forEach(r => {\n      const stap = (Number(r.stap) || 0) + 1;\n      const volg = stap === 1 ? now.plus({ minutes: 60 }).toUTC().toISO() : volgende21();\n      out.uitleg.push(Object.assign({}, r, { stap: stap, volgende_om: volg }));\n    });\n  }\n  const oud = open.filter(r => !r.partner_gemeld && r.datum <= now.minus({ days: 3 }).toFormat('yyyy-MM-dd'));\n  oud.forEach(r => {\n    meld('Een trade van ' + r.datum + ' (' + r.omschrijving + ') is al 3 dagen niet uitgelegd. Misschien kun je hem eraan herinneren.');\n    const bestaand = out.uitleg.find(x => x.trade_key === r.trade_key);\n    if (bestaand) bestaand.partner_gemeld = true; else out.uitleg.push(Object.assign({}, r, { partner_gemeld: true }));\n  });\n  if (out.uitleg.length) out.writeUitleg = true;\n\n  if (!out.text && !out.partnerText && !out.writeDag && !out.writeUitleg && !out.writeHart) return stil();\n  out.keyboard = out.text ? kb : 'stil';\n  return klaar();\n}\n\n// ---------- eerste keer ----------\nif (!geregistreerd) {\n  if (data === '/start') {\n    out.writeSettings = true; out.settings = { chat_id: chatId, partner_chat_id: '' };\n    out.text = 'Je trading-coach is actief.' + NL + NL + REGELS + NL + NL + 'Je vriendin koppelen als meekijker: laat haar jouw bot openen, op Start drukken en typen: /partner ' + PARTNERCODE;\n    out.keyboard = 'menu';\n  } else {\n    out.text = 'Typ /start om je coach te activeren.';\n  }\n  return klaar();\n}\n\n// ---------- meldingen van NinjaTrader ----------\nlet ninjaPnl = 0;\nlet ninjaBody = {};\nlet ninjaForced = false;\nif (bron === 'ninja') {\n  if (String(norm.secret || '') !== NINJASECRET) return stil();\n  try { ninjaBody = JSON.parse(norm.raw || '{}'); } catch (e) { ninjaBody = {}; }\n  ninjaForced = ninjaBody.forced === true;\n\n  const hb = data.match(/^ninja_heartbeat_(\\d+)$/);\n  if (hb) {\n    out.writeHart = true;\n    out.hart = { datum: datum, hartslag: nowISO, open_posities: Number(hb[1]), offline_gemeld: false };\n    if (hart.offline_gemeld) {\n      out.text = '\\u2705 NinjaTrader is weer verbonden.';\n      meld('\\u2705 NinjaTrader is weer verbonden.');\n      out.keyboard = 'geen';\n      return klaar();\n    }\n    return stil();\n  }\n\n  if (data === 'ninja_entry') {\n    const blokN = vensterBlok();\n    let w = '';\n    if (blokN) w = 'Positie geopend om ' + tijd + ' terwijl het niet mag. ' + blokN;\n    else if (seq.length >= MAXTR) w = 'Positie geopend terwijl je al ' + MAXTR + ' trades had.';\n    if (w) {\n      out.text = '\\u26a0\\ufe0f ' + w + ' De bot sluit hem automatisch.';\n      out.keyboard = 'menu';\n      meld('\\u26a0\\ufe0f ' + NAAM + ' heeft om ' + tijd + ' een positie geopend buiten zijn regels. De bot sluit die automatisch.');\n      return klaar();\n    }\n    return stil();\n  }\n\n  const bl = data.match(/^ninja_blocked_(ORDER|POSITIE)$/);\n  if (bl) {\n    const wat = bl[1] === 'ORDER' ? 'een order' : 'een open positie';\n    out.text = '\\u26a0\\ufe0f ' + tijd + ': ' + wat + ' is automatisch ' + (bl[1] === 'ORDER' ? 'geannuleerd' : 'gesloten') + ', want traden mag nu niet.';\n    out.keyboard = 'menu';\n    meld('\\u26a0\\ufe0f ' + NAAM + ' probeerde om ' + tijd + ' te traden terwijl het niet mag (' + wat + '). De bot heeft dat automatisch tegengehouden.');\n    return klaar();\n  }\n\n  const m = data.match(/^ninja_exit_(TP|BE|SL)$/);\n  if (!m) return stil();\n  data = 'res_' + m[1];\n  const pnlSigned = parseFloat(norm.pnl) || 0;\n  ninjaPnl = Math.abs(pnlSigned);\n}\n\nconst isRes = ['res_TP', 'res_BE', 'res_SL'].indexOf(data) >= 0;\nconst triggerLabel = { vroeg: 'Te vroeg getraden', verlies: 'Na een verlies', verveling: 'Verveling', geld: 'Geldstress', fomo: 'FOMO', anders: 'Anders' };\nconst icoon = { TP: '\\u2705', BE: '\\u2796', SL: '\\u274c' };\n\nfunction openUitleg() {\n  return uitlegAlle.filter(r => r.status === 'open').sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));\n}\n\nif (isRes) {\n  const uitslag = data.slice(4);\n  const soort = String(ninjaBody.instrument || '').split(' ')[0] + ' ' + (ninjaBody.direction || '');\n  const telt = !ninjaForced && weekdagOk && !feest && tijdNY >= VENSTER_START;\n  const pnlS = parseFloat(norm.pnl) || 0;\n  if (!telt) {\n    out.text = '\\u26a0\\ufe0f ' + icoon[uitslag] + ' Een positie is automatisch gesloten buiten je regels (' + uitslag + '). Deze telt niet mee voor je dagregels.' + NL + NL + '\\ud83d\\udcf8 Stuur je screenshot(s) en typ je uitleg.';\n    out.keyboard = 'menu';\n    meld('\\u26a0\\ufe0f Een positie van ' + NAAM + ' is automatisch gesloten omdat het niet mocht (' + uitslag + ').');\n    return klaar();\n  }\n  const nr = seq.length + 1;\n  const wasGesloten = dag.gesloten;\n  out.writeTrade = true; out.trade = { datum: datum, nr: nr, uitslag: uitslag, tijd: tijd };\n  if (pnlS < 0) dag.verlies_totaal = dag.verlies_totaal + Math.abs(pnlS);\n  const nieuw = seq.concat([uitslag]);\n  let reden = wasGesloten ? '' : beoordeel(nieuw, dag.verlies_totaal);\n  if (!reden && !wasGesloten && tijdNY >= VENSTER_EIND && !graceActief) reden = 'Je venster is gesloten en je trade is af.';\n  dag.trade_lopend = false;\n  let partnerRegel = icoon[uitslag] + ' Trade ' + nr + ' van ' + NAAM + ': ' + uitslag + (soort.trim() ? ' (' + soort.trim() + ')' : '') + ' (' + tijd + ').';\n  let tekst = (wasGesloten ? '\\u26a0\\ufe0f De dag was al afgesloten. ' : '') + icoon[uitslag] + ' Trade ' + nr + ' = ' + uitslag + '.';\n  if (reden) {\n    sluitDag(reden);\n    tekst += NL + NL + REVOKED + NL + reden + NL + NL + 'Heb je je regels gevolgd?';\n    out.keyboard = 'reflectie';\n    partnerRegel += NL + REVOKED + ' ' + reden;\n  } else {\n    tekst += ' Je mag nog ' + Math.max(0, MAXTR - nieuw.length) + ' trade(s).';\n    out.keyboard = 'menu';\n    out.writeDag = true;\n  }\n  out.dag = dag; out.writeDag = true;\n  tekst += NL + NL + '\\ud83d\\udcf8 Stuur je screenshot(s) en typ je uitleg over deze trade. Over 10 minuten krijg je een herinnering.';\n  out.text = tekst;\n  meld(partnerRegel);\n  return klaar();\n}\n\n// ---------- knoppen en berichten van jou ----------\nif (data === '/start') {\n  out.text = 'Je coach is al actief.' + NL + NL + REGELS;\n  out.keyboard = 'menu';\n} else if (data === 'setup_ja' || data === 'setup_nee') {\n  const loopt = !!dag.setup_vraag_om && !dag.setup_antwoord && !dag.gesloten && (nowMs - Date.parse(dag.setup_vraag_om)) < 300000;\n  if (!loopt) {\n    out.text = 'Deze vraag is niet meer actief.';\n    out.keyboard = 'menu';\n  } else if (data === 'setup_nee') {\n    dag.setup_antwoord = 'nee';\n    sluitDag('Geen setup');\n    out.text = REVOKED;\n    out.keyboard = 'reflectie';\n    out.text += NL + NL + 'Heb je je regels gevolgd?';\n    meld(REVOKED + ' Er vormt geen setup.');\n  } else {\n    dag.setup_antwoord = 'ja';\n    dag.grace_tot = now.plus({ minutes: 15 }).toUTC().toISO();\n    out.writeDag = true; out.dag = dag;\n    out.text = 'Oke. Je hebt 15 minuten (tot ' + now.plus({ minutes: 15 }).toFormat('HH:mm') + ') om in een trade te stappen. Zit je er dan niet in, dan volgt de lockout. Je andere regels blijven gelden.';\n    out.keyboard = 'menu';\n    meld('Er vormt volgens hem een setup. Hij heeft 15 minuten extra om in een trade te stappen.');\n  }\n} else if (data === 'snooze') {\n  const open = openUitleg();\n  if (!open.length) { out.text = 'Er staat niets open.'; }\n  else {\n    const volg = now.plus({ minutes: 60 }).toUTC().toISO();\n    open.forEach(r => out.uitleg.push(Object.assign({}, r, { volgende_om: volg })));\n    out.writeUitleg = true;\n    out.text = 'Oke, ik herinner je over 1 uur.';\n  }\n  out.keyboard = 'menu';\n} else if (data === 'refl_ja') {\n  dag.regels_gevolgd = 'ja'; out.writeDag = true; out.dag = dag;\n  out.text = 'Genoteerd. Streak: ' + streakTelling() + ' dag(en) op rij met regels gevolgd. Dit getal telt, niet je winst.';\n  out.keyboard = 'geen';\n  meld('\\u2705 ' + NAAM + ' heeft vandaag zijn regels gevolgd. Streak: ' + streakTelling() + ' dag(en) op rij.');\n} else if (data === 'refl_nee') {\n  dag.regels_gevolgd = 'nee'; out.writeDag = true; out.dag = dag;\n  out.text = 'Eerlijk antwoord, dat is al een stap. Wat was de trigger?';\n  out.keyboard = 'trigger';\n  meld('' + NAAM + ' heeft eerlijk gezegd dat hij vandaag zijn regels niet heeft gevolgd. Een bericht van jou kan nu helpen.');\n} else if (data.indexOf('trg_') === 0) {\n  const sleutel = data.slice(4);\n  dag.trigger_reden = triggerLabel[sleutel] || sleutel; out.writeDag = true; out.dag = dag;\n  out.text = 'Genoteerd: ' + dag.trigger_reden + '. Morgen letten we op precies dit moment. Voel je het opkomen, stop dan en stuur me een bericht.';\n  out.keyboard = 'geen';\n  meld('De trigger van vandaag was: ' + dag.trigger_reden + '.');\n} else if (data === 'status' || data === '/status') {\n  out.text = statusTekst();\n  out.keyboard = 'menu';\n} else if (norm.photoId || (data && data.charAt(0) !== '/')) {\n  // foto of tekst = uitleg bij de trade die nog open staat\n  const open = openUitleg();\n  const doel = open.length ? open[open.length - 1] : null;\n  const vrijeTekst = String(norm.photoId ? (norm.caption || '') : data).trim();\n  if (!doel) {\n    out.text = norm.photoId || vrijeTekst ? 'Er staat geen trade open die uitleg nodig heeft.' + NL + NL + statusTekst() : statusTekst();\n    out.keyboard = 'menu';\n  } else if (!doel.dash_id) {\n    out.text = 'Deze trade staat nog niet in je dashboard. Probeer het zo meteen opnieuw.';\n    out.keyboard = 'menu';\n  } else {\n    const rij = Object.assign({}, doel);\n    let antwoord = '';\n    if (norm.photoId) {\n      const n = (Number(rij.fotos) || 0) + 1;\n      if (n > 6) {\n        antwoord = 'Maximaal 6 foto\\'s per trade.';\n      } else {\n        rij.fotos = n;\n        let rnd = '';\n        for (let i = 0; i < 16; i++) rnd += Math.floor(Math.random() * 16).toString(16);\n        out.fotoActie = true;\n        out.foto = { file_id: norm.photoId, dash_id: rij.dash_id, user_id: DASH_USER, pad: DASH_USER + '/' + rij.dash_id + '/' + rnd + '.jpg', positie: Math.floor(nowMs / 1000) % 2000000000, partner: partnerChat };\n        antwoord = '\\ud83d\\udcf8 Foto ' + n + ' staat bij ' + rij.omschrijving + ' in je dashboard.';\n      }\n    }\n    if (vrijeTekst) {\n      rij.tekst = rij.tekst ? rij.tekst + NL + NL + vrijeTekst : vrijeTekst;\n      rij.status = 'klaar';\n      out.writeNote = true; out.note = { id: rij.dash_id, note: rij.tekst };\n      antwoord += (antwoord ? NL : '') + '\\u2705 Uitleg opgeslagen bij ' + rij.omschrijving + '.';\n      meld('\\ud83d\\udcdd Uitleg van ' + NAAM + ' bij zijn trade (' + rij.omschrijving + '): ' + vrijeTekst);\n    } else if (norm.photoId && !antwoord.startsWith('Maximaal')) {\n      antwoord += NL + 'Stuur nog foto\\'s of typ je uitleg.';\n    }\n    out.uitleg.push(rij); out.writeUitleg = true;\n    const nog = open.filter(r => r.trade_key !== rij.trade_key);\n    if (rij.status === 'klaar' && nog.length) antwoord += NL + 'Nog open: ' + nog.map(r => r.omschrijving).join(', ') + '.';\n    out.text = antwoord;\n    out.keyboard = 'menu';\n  }\n} else {\n  out.text = statusTekst();\n  out.keyboard = 'menu';\n}\n\nreturn klaar();\n"
+   },
+   "id": "0dc9aa5f-5fcb-4cbc-a7db-248b78186b14",
+   "name": "Beslis volgens regels",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1328,
+    320
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.writeDag }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "82236a4b-c9cf-4974-bc18-9f54e0ba02c0",
+   "name": "Dag opslaan?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1856,
+    -144
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "upsert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "",
+     "cachedResultName": "trading_dagen"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "datum",
+       "keyValue": "={{ $json.dag.datum }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "matchingColumns": [
+      "datum"
+     ],
+     "schema": [
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "datum",
+       "id": "datum",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "sessie_open",
+       "id": "sessie_open",
+       "required": false,
+       "type": "boolean"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "gesloten",
+       "id": "gesloten",
+       "required": false,
+       "type": "boolean"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "stopreden",
+       "id": "stopreden",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "start_reden",
+       "id": "start_reden",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "pauze_tot",
+       "id": "pauze_tot",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "verlies_totaal",
+       "id": "verlies_totaal",
+       "required": false,
+       "type": "number"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "regels_gevolgd",
+       "id": "regels_gevolgd",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "trigger_reden",
+       "id": "trigger_reden",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "trade_lopend",
+       "id": "trade_lopend",
+       "required": false,
+       "type": "boolean"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "setup_vraag_om",
+       "id": "setup_vraag_om",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "setup_antwoord",
+       "id": "setup_antwoord",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "grace_tot",
+       "id": "grace_tot",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "toegang_gemeld",
+       "id": "toegang_gemeld",
+       "required": false,
+       "type": "boolean"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "rest_trade",
+       "id": "rest_trade",
+       "required": false,
+       "type": "boolean"
+      }
+     ],
+     "value": {
+      "datum": "={{ $json.dag.datum }}",
+      "gesloten": "={{ $json.dag.gesloten }}",
+      "grace_tot": "={{ $json.dag.grace_tot }}",
+      "pauze_tot": "={{ $json.dag.pauze_tot }}",
+      "regels_gevolgd": "={{ $json.dag.regels_gevolgd }}",
+      "rest_trade": "={{ $json.dag.rest_trade }}",
+      "sessie_open": "={{ $json.dag.sessie_open }}",
+      "setup_antwoord": "={{ $json.dag.setup_antwoord }}",
+      "setup_vraag_om": "={{ $json.dag.setup_vraag_om }}",
+      "start_reden": "={{ $json.dag.start_reden }}",
+      "stopreden": "={{ $json.dag.stopreden }}",
+      "toegang_gemeld": "={{ $json.dag.toegang_gemeld }}",
+      "trade_lopend": "={{ $json.dag.trade_lopend }}",
+      "trigger_reden": "={{ $json.dag.trigger_reden }}",
+      "verlies_totaal": "={{ $json.dag.verlies_totaal }}"
+     }
+    },
+    "options": {}
+   },
+   "id": "afb5df94-8b06-489a-ba57-3ceb528bb6d4",
+   "name": "Sla dag op",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2096,
+    -96
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.writeTrade }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "17f9060e-6c19-457c-b33a-ac3ba8d22e86",
+   "name": "Trade opslaan?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1856,
+    32
+   ]
+  },
+  {
+   "parameters": {
+    "dataTableId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "",
+     "cachedResultName": "trading_trades"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "datum": "={{ $json.trade.datum }}",
+      "nr": "={{ $json.trade.nr }}",
+      "uitslag": "={{ $json.trade.uitslag }}",
+      "tijd": "={{ $json.trade.tijd }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "datum",
+       "displayName": "datum",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "nr",
+       "displayName": "nr",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "uitslag",
+       "displayName": "uitslag",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "tijd",
+       "displayName": "tijd",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "id": "f5cabced-9fcc-4dbb-b7d4-56e083b897dd",
+   "name": "Sla trade op",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2112,
+    48
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.writeSettings }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "27422d40-cdc2-4ace-873b-9a2ba3a6589a",
+   "name": "Chat opslaan?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1856,
+    288
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "upsert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "",
+     "cachedResultName": "trading_instellingen"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "chat_id",
+       "keyValue": "={{ $json.settings.chat_id }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "chat_id": "={{ $json.settings.chat_id }}",
+      "partner_chat_id": "={{ $json.settings.partner_chat_id }}"
+     },
+     "matchingColumns": [
+      "chat_id"
+     ],
+     "schema": [
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "chat_id",
+       "id": "chat_id",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "partner_chat_id",
+       "id": "partner_chat_id",
+       "required": false,
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "0d13cf51-f528-4e8e-a048-6deaca36a4eb",
+   "name": "Sla chat op",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2256,
+    240
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.callbackId }}",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "ba507224-8a68-44d3-83ce-ac0d96ab6686",
+   "name": "Was het een knop?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1856,
+    384
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "callback",
+    "queryId": "={{ $json.callbackId }}",
+    "additionalFields": {}
+   },
+   "id": "798dcbc0-f318-48b8-ae1b-29658eaaaf88",
+   "name": "Bevestig knopdruk",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2112,
+    336
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 1
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.keyboard }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "menu"
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "menu"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 1
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.keyboard }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "reden"
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "reden"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 1
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.keyboard }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "resultaat"
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "resultaat"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 1
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.keyboard }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "reflectie"
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "reflectie"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 1
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.keyboard }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "trigger"
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "trigger"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 1
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.keyboard }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "geen"
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "geen"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "2303f853-d9b3-43d5-a149-e520959e2048",
+   "name": "Welk toetsenbord?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.5,
+   "position": [
+    1568,
+    656
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "replyMarkup": "inlineKeyboard",
+    "inlineKeyboard": {
+     "rows": [
+      {
+       "row": {
+        "buttons": [
+         {
+          "text": "📊 Status",
+          "additionalFields": {
+           "callback_data": "status"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "f14ff2b5-8151-4b1c-9a37-18545788861d",
+   "name": "Stuur met menu",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2016,
+    688
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "replyMarkup": "inlineKeyboard",
+    "inlineKeyboard": {
+     "rows": [
+      {
+       "row": {
+        "buttons": [
+         {
+          "text": "✅ Yes",
+          "additionalFields": {
+           "callback_data": "setup_ja"
+          }
+         },
+         {
+          "text": "❌ No",
+          "additionalFields": {
+           "callback_data": "setup_nee"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "89e2e776-da8a-4677-bfcd-a15491c0c569",
+   "name": "Stuur setup-vraag",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1968,
+    832
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "replyMarkup": "inlineKeyboard",
+    "inlineKeyboard": {
+     "rows": [
+      {
+       "row": {
+        "buttons": [
+         {
+          "text": "⏰ Snooze 1 uur",
+          "additionalFields": {
+           "callback_data": "snooze"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "7bf5a703-3a60-4383-8840-7b65d97d6c1e",
+   "name": "Stuur herinnering",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2192,
+    816
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "replyMarkup": "inlineKeyboard",
+    "inlineKeyboard": {
+     "rows": [
+      {
+       "row": {
+        "buttons": [
+         {
+          "text": "✅ Ja, regels gevolgd",
+          "additionalFields": {
+           "callback_data": "refl_ja"
+          }
+         },
+         {
+          "text": "❌ Nee",
+          "additionalFields": {
+           "callback_data": "refl_nee"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "703f9d92-6113-4315-8c28-b35300fc6f07",
+   "name": "Stuur reflectie-vraag",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2208,
+    960
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "replyMarkup": "inlineKeyboard",
+    "inlineKeyboard": {
+     "rows": [
+      {
+       "row": {
+        "buttons": [
+         {
+          "text": "Te vroeg getraden",
+          "additionalFields": {
+           "callback_data": "trg_vroeg"
+          }
+         },
+         {
+          "text": "Na een verlies",
+          "additionalFields": {
+           "callback_data": "trg_verlies"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "row": {
+        "buttons": [
+         {
+          "text": "Verveling",
+          "additionalFields": {
+           "callback_data": "trg_verveling"
+          }
+         },
+         {
+          "text": "Geldstress",
+          "additionalFields": {
+           "callback_data": "trg_geld"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "row": {
+        "buttons": [
+         {
+          "text": "FOMO",
+          "additionalFields": {
+           "callback_data": "trg_fomo"
+          }
+         },
+         {
+          "text": "Anders",
+          "additionalFields": {
+           "callback_data": "trg_anders"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "15bffc12-a685-4954-bcf4-74a2721cd9e5",
+   "name": "Stuur trigger-keuze",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2208,
+    1120
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "195ec25b-e252-4d3c-9996-fdd63f252fc6",
+   "name": "Stuur alleen tekst",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2224,
+    1296
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "content": "## Trading-coach\nBewaakt je regels: venster 09:00-11:30 New York, max 3 trades, TP of 2 verliezen = stoppen, BE+SL = stoppen, daglimiet $700, geen trading op US-feestdagen. Om 11:30 NY de vraag Is there a setup forming. Na elke trade: screenshot + uitleg naar het dashboard, herinneringen en meekijker voor je vriendin (zonder bedragen). Draait elke minuut via Elke minuut.",
+    "height": 480,
+    "width": 160,
+    "color": 4
+   },
+   "id": "bb7e6ad1-5d2a-48f1-82ac-680345a6524d",
+   "name": "Sticky Note 64addeb0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -192,
+    128
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.partnerText }}",
+       "operator": {
+        "operation": "notEmpty",
+        "singleValue": true,
+        "type": "string"
+       },
+       "id": "ada6b500-cbf1-41f6-9ca7-e6f45aadbd40"
+      },
+      {
+       "leftValue": "={{ $json.partnerChatId }}",
+       "operator": {
+        "operation": "notEmpty",
+        "singleValue": true,
+        "type": "string"
+       },
+       "id": "5e3d7c96-9fd8-4684-bfd1-3c3be93a5826"
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "832c62f6-135c-4d52-b1af-ed1d6311394b",
+   "name": "Melding voor partner?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1504,
+    1216
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.partnerChatId }}",
+    "text": "={{ $json.partnerText.replaceAll('je had deze trade niet vooraf gemeld', 'hij had deze trade niet vooraf gemeld').replaceAll('buiten je venster', 'buiten zijn tradinguren').replaceAll('Je venster', 'Zijn venster').replaceAll('Je zit in een pauze', 'Hij zit in een pauze') }}",
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "fda314a0-e102-473c-8a6a-7ccfa69647a9",
+   "name": "Meld aan partner",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1712,
+    1216
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "trading-ninja",
+    "options": {}
+   },
+   "id": "68772a82-76d2-4ed8-bdd6-6a5293853312",
+   "name": "NinjaTrader-melding",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    800
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// ===== JOUW INSTELLINGEN =====\n// Dit blok staat in 3 nodes (Beslis volgens regels, Maak dashboardrij, Bepaal lockout). Pas het overal hetzelfde aan.\nconst GEHEIM = 'VERVANG_MET_EEN_EIGEN_GEHEIM';        // moet gelijk zijn aan Secret in TradingCoachBridge.cs\nconst VENSTER_START = '09:00';                         // begin van je tradingvenster, in markttijd (New York)\nconst VENSTER_EIND = '11:30';                          // einde van je tradingvenster, in markttijd (New York)\nconst TZ_JIJ = 'Europe/Brussels';                      // jouw tijdzone (berichten worden in jouw tijd getoond)\nconst TZ_MARKT = 'America/New_York';                   // tijdzone van de markt\nconst MAX_TRADES = 3;                                  // maximaal aantal trades per dag\nconst MAX_VERLIES = 700;                               // maximaal verlies per dag in dollar\nconst MAX_VERLIEZEN = 2;                               // na zoveel verliezen (SL) stop je voor de dag\nconst FEESTDAGEN_STOPPEN = true;                       // geen trading op Amerikaanse feestdagen\nconst NAAM = 'Je maat';                                // hoe de partner jou in meldingen noemt\nconst PARTNERCODE_INST = '1234';                       // code die je partner in Telegram typt om mee te kijken\nconst DASHBOARD_USER_ID = 'VERVANG_MET_JOUW_DASHBOARD_USER_ID';   // alleen nodig voor het dashboard\n// ===== EINDE INSTELLINGEN =====\nconst norm = $('Normaliseer').first().json;\nif (norm.source !== 'ninja') return [];\nlet raw = {};\ntry { raw = JSON.parse(norm.raw || '{}'); } catch (e) { return []; }\nif (raw.secret !== GEHEIM || raw.event !== 'exit') return [];\nif (['TP', 'BE', 'SL'].indexOf(raw.result) < 0) return [];\nconst res = $input.first().json;\nconst ptxt = String(res.partnerText || '') + String(res.text || '');\nconst announced = ptxt.indexOf('niet vooraf gemeld') < 0 && ptxt.indexOf('al afgesloten') < 0;\nconst t = DateTime.fromISO(raw.entry_time).setZone(TZ_MARKT);\nconst hm = t.toFormat('HH:mm');\nconst inWindow = t.weekday <= 5 && hm >= VENSTER_START && hm < VENSTER_EIND;\nconst uit = DateTime.fromISO(raw.exit_time).setZone(TZ_JIJ);\nconst pnl = Number(raw.pnl);\nconst log = {\n  user_id: DASHBOARD_USER_ID,\n  trade_date: uit.toFormat('yyyy-MM-dd'),\n  pnl_cents: Math.round(pnl * 100),\n  breakeven: raw.result === 'BE',\n  note: '',\n  source: 'auto',\n  account: String(raw.account || ''),\n  instrument: String(raw.instrument || ''),\n  direction: raw.direction === 'short' ? 'short' : 'long',\n  contracts: Math.max(1, parseInt(raw.contracts, 10) || 1),\n  entry_time: raw.entry_time,\n  exit_time: raw.exit_time,\n  duration_seconds: parseInt(raw.duration_seconds, 10) || 0,\n  entry_price: Number(raw.entry_price),\n  exit_price: Number(raw.exit_price),\n  capital_usd: Number(raw.capital) || null,\n  be_threshold_usd: Number(raw.be_threshold) || null,\n  in_window: inWindow,\n  forced_close: raw.forced === true,\n  announced: announced\n};\nreturn [{ json: { log: log } }];"
+   },
+   "id": "6ab221de-d031-4e90-81fe-62ec46353293",
+   "name": "Maak dashboardrij",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1536,
+    960
+   ]
+  },
+  {
+   "parameters": {
+    "tableId": "trades",
+    "fieldsUi": {
+     "fieldValues": [
+      {
+       "fieldId": "user_id",
+       "fieldValue": "={{ $json.log.user_id }}"
+      },
+      {
+       "fieldId": "trade_date",
+       "fieldValue": "={{ $json.log.trade_date }}"
+      },
+      {
+       "fieldId": "pnl_cents",
+       "fieldValue": "={{ $json.log.pnl_cents }}"
+      },
+      {
+       "fieldId": "breakeven",
+       "fieldValue": "={{ $json.log.breakeven }}"
+      },
+      {
+       "fieldId": "note",
+       "fieldValue": "={{ $json.log.note }}"
+      },
+      {
+       "fieldId": "source",
+       "fieldValue": "auto"
+      },
+      {
+       "fieldId": "account",
+       "fieldValue": "={{ $json.log.account }}"
+      },
+      {
+       "fieldId": "instrument",
+       "fieldValue": "={{ $json.log.instrument }}"
+      },
+      {
+       "fieldId": "direction",
+       "fieldValue": "={{ $json.log.direction }}"
+      },
+      {
+       "fieldId": "contracts",
+       "fieldValue": "={{ $json.log.contracts }}"
+      },
+      {
+       "fieldId": "entry_time",
+       "fieldValue": "={{ $json.log.entry_time }}"
+      },
+      {
+       "fieldId": "exit_time",
+       "fieldValue": "={{ $json.log.exit_time }}"
+      },
+      {
+       "fieldId": "duration_seconds",
+       "fieldValue": "={{ $json.log.duration_seconds }}"
+      },
+      {
+       "fieldId": "entry_price",
+       "fieldValue": "={{ $json.log.entry_price }}"
+      },
+      {
+       "fieldId": "exit_price",
+       "fieldValue": "={{ $json.log.exit_price }}"
+      },
+      {
+       "fieldId": "capital_usd",
+       "fieldValue": "={{ $json.log.capital_usd }}"
+      },
+      {
+       "fieldId": "be_threshold_usd",
+       "fieldValue": "={{ $json.log.be_threshold_usd }}"
+      },
+      {
+       "fieldId": "in_window",
+       "fieldValue": "={{ $json.log.in_window }}"
+      },
+      {
+       "fieldId": "forced_close",
+       "fieldValue": "={{ $json.log.forced_close }}"
+      },
+      {
+       "fieldId": "announced",
+       "fieldValue": "={{ $json.log.announced }}"
+      }
+     ]
+    }
+   },
+   "id": "775ca72d-263b-40e3-a29f-f7be2598c7fa",
+   "name": "Log in dashboard",
+   "type": "n8n-nodes-base.supabase",
+   "typeVersion": 1,
+   "position": [
+    1728,
+    1008
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen supabaseApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "path": "trading-status",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "id": "539ebba5-99ad-4471-b2d9-6cc230819407",
+   "name": "Status voor add-on",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    1200
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "cachedResultName": "trading_dagen",
+     "mode": "list",
+     "value": ""
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "datum",
+       "keyValue": "={{ $now.setZone(\"Europe/Brussels\").toFormat(\"yyyy-MM-dd\") }}"
+      }
+     ]
+    },
+    "returnAll": true
+   },
+   "id": "0dae260b-4f5e-4077-a335-2f60e8027fd1",
+   "name": "Haal dag voor status",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    256,
+    1200
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// ===== JOUW INSTELLINGEN =====\n// Dit blok staat in 3 nodes (Beslis volgens regels, Maak dashboardrij, Bepaal lockout). Pas het overal hetzelfde aan.\nconst GEHEIM = 'VERVANG_MET_EEN_EIGEN_GEHEIM';        // moet gelijk zijn aan Secret in TradingCoachBridge.cs\nconst VENSTER_START = '09:00';                         // begin van je tradingvenster, in markttijd (New York)\nconst VENSTER_EIND = '11:30';                          // einde van je tradingvenster, in markttijd (New York)\nconst TZ_JIJ = 'Europe/Brussels';                      // jouw tijdzone (berichten worden in jouw tijd getoond)\nconst TZ_MARKT = 'America/New_York';                   // tijdzone van de markt\nconst MAX_TRADES = 3;                                  // maximaal aantal trades per dag\nconst MAX_VERLIES = 700;                               // maximaal verlies per dag in dollar\nconst MAX_VERLIEZEN = 2;                               // na zoveel verliezen (SL) stop je voor de dag\nconst FEESTDAGEN_STOPPEN = true;                       // geen trading op Amerikaanse feestdagen\nconst NAAM = 'Je maat';                                // hoe de partner jou in meldingen noemt\nconst PARTNERCODE_INST = '1234';                       // code die je partner in Telegram typt om mee te kijken\nconst DASHBOARD_USER_ID = 'VERVANG_MET_JOUW_DASHBOARD_USER_ID';   // alleen nodig voor het dashboard\n// ===== EINDE INSTELLINGEN =====\nconst q = $('Status voor add-on').first().json.query || {};\nif (q.secret !== GEHEIM) return [{ json: { locked: false, allowed: false, error: 'geen toegang' } }];\nconst now = $now.setZone(TZ_JIJ);\nconst tijd = now.toFormat('HH:mm');\nconst nowISO = $now.toUTC().toISO();\nconst nowNY = $now.setZone(TZ_MARKT);\nconst tijdNY = nowNY.toFormat('HH:mm');\nconst datumNY = nowNY.toFormat('yyyy-MM-dd');\nconst weekdagOk = nowNY.weekday <= 5;\nfunction pad(n) { return String(n).padStart(2, '0'); }\nfunction ymd(y, m, d) { return y + '-' + pad(m) + '-' + pad(d); }\nfunction nthWeekday(y, m, wd, n) { const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return ymd(y, m, 1 + ((wd - first + 7) % 7) + (n - 1) * 7); }\nfunction lastWeekday(y, m, wd) { const l = new Date(Date.UTC(y, m, 0)); return ymd(y, m, l.getUTCDate() - ((l.getUTCDay() - wd + 7) % 7)); }\nfunction observed(y, m, d) { const dt = new Date(Date.UTC(y, m - 1, d)); const w = dt.getUTCDay(); if (w === 6) dt.setUTCDate(d - 1); else if (w === 0) dt.setUTCDate(d + 1); return ymd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); }\nfunction easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return [mo, da]; }\nfunction feestdagen(y) {\n  const ea = easter(y); const gf = new Date(Date.UTC(y, ea[0] - 1, ea[1] - 2));\n  return [observed(y, 1, 1), nthWeekday(y, 1, 1, 3), nthWeekday(y, 2, 1, 3), lastWeekday(y, 5, 1), observed(y, 6, 19), observed(y, 7, 4), nthWeekday(y, 9, 1, 1), nthWeekday(y, 10, 1, 2), observed(y, 11, 11), nthWeekday(y, 11, 4, 4), observed(y, 12, 25), ymd(gf.getUTCFullYear(), gf.getUTCMonth() + 1, gf.getUTCDate())];\n}\nfunction isFeestdag(s) { const y = Number(s.slice(0, 4)); return feestdagen(y).concat(feestdagen(y + 1)).indexOf(s) >= 0; }\nconst rij = $('Haal dag voor status').all().map(i => i.json).filter(r => r.datum)[0] || {};\nlet locked = false;\nlet reden = '';\nlet tot = '';\nif (FEESTDAGEN_STOPPEN && isFeestdag(datumNY)) {\n  locked = true; reden = 'Amerikaanse feestdag'; tot = 'morgen';\n} else if (rij.gesloten === true || rij.gesloten === 'true') {\n  locked = true; reden = String(rij.stopreden || 'Dag afgesloten'); tot = 'morgen';\n} else if (rij.pauze_tot && tijd < String(rij.pauze_tot)) {\n  locked = true; reden = 'Pauze'; tot = String(rij.pauze_tot);\n}\nconst grace = rij.setup_antwoord === 'ja' && !!rij.grace_tot && nowISO < String(rij.grace_tot);\nconst inV = tijdNY >= VENSTER_START && tijdNY < VENSTER_EIND;\nconst allowed = !locked && weekdagOk && (inV || grace);\nreturn [{ json: { locked: locked, allowed: allowed, reason: reden, until: tot } }];"
+   },
+   "id": "7a0d716f-4d21-4814-b20f-175dad1bfcd6",
+   "name": "Bepaal lockout",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    496,
+    1200
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "cachedResultName": "trading_uitleg",
+     "mode": "list",
+     "value": ""
+    },
+    "returnAll": true
+   },
+   "id": "9b7c41a5-0e1c-4217-a188-94aa33417e93",
+   "name": "Haal uitleg-lijst",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1168,
+    320
+   ],
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "leftValue": "={{ $json.writeHart }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   },
+   "id": "6fe83bd7-9416-4bf8-9b7a-b5443ea23d5e",
+   "name": "Hartslag opslaan?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1872,
+    -304
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "upsert",
+    "dataTableId": {
+     "__rl": true,
+     "cachedResultName": "trading_dagen",
+     "mode": "list",
+     "value": ""
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "datum",
+       "keyValue": "={{ $json.hart.datum }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "matchingColumns": [
+      "datum"
+     ],
+     "schema": [
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "datum",
+       "id": "datum",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "hartslag",
+       "id": "hartslag",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "open_posities",
+       "id": "open_posities",
+       "required": false,
+       "type": "number"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "offline_gemeld",
+       "id": "offline_gemeld",
+       "required": false,
+       "type": "boolean"
+      }
+     ],
+     "value": {
+      "datum": "={{ $json.hart.datum }}",
+      "hartslag": "={{ $json.hart.hartslag }}",
+      "offline_gemeld": "={{ $json.hart.offline_gemeld }}",
+      "open_posities": "={{ $json.hart.open_posities }}"
+     }
+    },
+    "options": {}
+   },
+   "id": "9c4dfabe-809f-41f7-8cfa-71459a73c03e",
+   "name": "Sla hartslag op",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2080,
+    -240
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "leftValue": "={{ $json.writeUitleg }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   },
+   "id": "31f0dc71-f1cf-458a-80db-5b9fc2508d57",
+   "name": "Uitleg opslaan?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1856,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return ($input.first().json.uitleg || []).map(r => ({ json: { trade_key: r.trade_key, datum: r.datum, omschrijving: r.omschrijving, uitslag: r.uitslag, dash_id: r.dash_id || '', status: r.status || 'open', stap: Number(r.stap) || 0, volgende_om: r.volgende_om || '', tekst: r.tekst || '', fotos: Number(r.fotos) || 0, partner_gemeld: !!r.partner_gemeld } }));"
+   },
+   "id": "50840d56-e0fc-493c-a092-6be98c00800d",
+   "name": "Splits uitleg",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2080,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "upsert",
+    "dataTableId": {
+     "__rl": true,
+     "cachedResultName": "trading_uitleg",
+     "mode": "list",
+     "value": ""
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "trade_key",
+       "keyValue": "={{ $json.trade_key }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "matchingColumns": [
+      "trade_key"
+     ],
+     "schema": [
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "trade_key",
+       "id": "trade_key",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "datum",
+       "id": "datum",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "omschrijving",
+       "id": "omschrijving",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "uitslag",
+       "id": "uitslag",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "dash_id",
+       "id": "dash_id",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "status",
+       "id": "status",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "stap",
+       "id": "stap",
+       "required": false,
+       "type": "number"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "volgende_om",
+       "id": "volgende_om",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "tekst",
+       "id": "tekst",
+       "required": false,
+       "type": "string"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "fotos",
+       "id": "fotos",
+       "required": false,
+       "type": "number"
+      },
+      {
+       "canBeUsedToMatch": true,
+       "defaultMatch": false,
+       "display": true,
+       "displayName": "partner_gemeld",
+       "id": "partner_gemeld",
+       "required": false,
+       "type": "boolean"
+      }
+     ],
+     "value": {
+      "dash_id": "={{ $json.dash_id }}",
+      "datum": "={{ $json.datum }}",
+      "fotos": "={{ $json.fotos }}",
+      "omschrijving": "={{ $json.omschrijving }}",
+      "partner_gemeld": "={{ $json.partner_gemeld }}",
+      "stap": "={{ $json.stap }}",
+      "status": "={{ $json.status }}",
+      "tekst": "={{ $json.tekst }}",
+      "trade_key": "={{ $json.trade_key }}",
+      "uitslag": "={{ $json.uitslag }}",
+      "volgende_om": "={{ $json.volgende_om }}"
+     }
+    },
+    "options": {}
+   },
+   "id": "52ec5479-a333-421c-8e43-8c0894052e48",
+   "name": "Sla uitleg op",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2592,
+    192
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const log = $('Maak dashboardrij').first().json.log;\nconst id = String($input.first().json.id || '');\nconst raw = JSON.parse($('Normaliseer').first().json.raw || '{}');\nconst korte = String(log.instrument).split(' ')[0];\nconst oms = korte + ' ' + log.direction + ' ' + raw.result;\nconst exitMs = Date.parse(log.exit_time);\nreturn [{ json: { trade_key: log.account + '|' + log.exit_time + '|' + log.entry_price, datum: log.trade_date, omschrijving: oms, uitslag: raw.result, dash_id: id, status: 'open', stap: 0, volgende_om: new Date(exitMs + 600000).toISOString(), tekst: '', fotos: 0, partner_gemeld: false } }];"
+   },
+   "id": "2d3f35fc-ad1b-4033-9a98-fa642b6075aa",
+   "name": "Maak uitleg-rij",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1888,
+    1088
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "leftValue": "={{ $json.writeNote }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   },
+   "id": "29656195-f9d6-4f23-896e-7ca5ed916bcc",
+   "name": "Notitie opslaan?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1856,
+    496
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "tableId": "trades",
+    "matchType": "allFilters",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $json.note.id }}"
+      }
+     ]
+    },
+    "fieldsUi": {
+     "fieldValues": [
+      {
+       "fieldId": "note",
+       "fieldValue": "={{ $json.note.note }}"
+      }
+     ]
+    }
+   },
+   "id": "59de33de-3435-4342-9579-9f472d010897",
+   "name": "Zet uitleg in dashboard",
+   "type": "n8n-nodes-base.supabase",
+   "typeVersion": 1,
+   "position": [
+    2112,
+    512
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen supabaseApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "leftValue": "={{ $json.fotoActie }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   },
+   "id": "e96ed83a-db3c-4eba-bad3-96784fea4576",
+   "name": "Foto erbij?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1648,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "file",
+    "fileId": "={{ $json.foto.file_id }}",
+    "additionalFields": {}
+   },
+   "id": "cf33f3a1-c404-4189-af9d-63da6c68ef9c",
+   "name": "Haal foto op",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2320,
+    640
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://JOUW-PROJECT.supabase.co/storage/v1/object/trade-images/{{ $('Beslis volgens regels').first().json.foto.pad }}",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "image/jpeg"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "binaryData",
+    "inputDataFieldName": "data",
+    "options": {}
+   },
+   "id": "777fb36b-df19-4eeb-ba6d-679742207ed3",
+   "name": "Upload foto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2512,
+    672
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen supabaseApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "tableId": "trade_images",
+    "fieldsUi": {
+     "fieldValues": [
+      {
+       "fieldId": "user_id",
+       "fieldValue": "={{ $('Beslis volgens regels').first().json.foto.user_id }}"
+      },
+      {
+       "fieldId": "trade_id",
+       "fieldValue": "={{ $('Beslis volgens regels').first().json.foto.dash_id }}"
+      },
+      {
+       "fieldId": "image_path",
+       "fieldValue": "={{ $('Beslis volgens regels').first().json.foto.pad }}"
+      },
+      {
+       "fieldId": "position",
+       "fieldValue": "={{ $('Beslis volgens regels').first().json.foto.positie }}"
+      }
+     ]
+    }
+   },
+   "id": "5cf2a6bc-1735-4427-9a77-a97372fa0094",
+   "name": "Zet foto in dashboard",
+   "type": "n8n-nodes-base.supabase",
+   "typeVersion": 1,
+   "position": [
+    2688,
+    656
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen supabaseApi"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "5b1c7a10-6d1e-4a52-9c1b-2f6a1d0e7c11",
+       "leftValue": "={{ $('Beslis volgens regels').first().json.foto.partner }}",
+       "operator": {
+        "operation": "notEmpty",
+        "singleValue": true,
+        "type": "string"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     }
+    },
+    "options": {}
+   },
+   "id": "5c1c57bd-bc58-4f69-94b4-aeb78eda6e45",
+   "name": "Partner kijkt mee?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2864,
+    672
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "sendPhoto",
+    "chatId": "={{ $('Beslis volgens regels').first().json.foto.partner }}",
+    "file": "={{ $('Beslis volgens regels').first().json.foto.file_id }}",
+    "additionalFields": {}
+   },
+   "id": "3be08096-aaeb-4845-97cb-fd0aeb46d502",
+   "name": "Stuur foto aan partner",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    3184,
+    640
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  },
+  {
+   "parameters": {},
+   "id": "6f384eb7-a69a-4d5c-ae3b-29c0e1d9e011",
+   "name": "Bij fout",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    1104,
+    1504
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "cachedResultName": "trading_instellingen",
+     "mode": "list",
+     "value": ""
+    },
+    "returnAll": true
+   },
+   "id": "ee39eb9c-22bf-4629-a3ce-7cdb05ec20e3",
+   "name": "Haal instellingen voor fout",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1328,
+    1504
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const inst = $input.all().map(i => i.json).filter(r => r.chat_id)[0];\nif (!inst) return [];\nconst e = $('Bij fout').first().json;\nconst stap = (e.execution && e.execution.lastNodeExecuted) || 'onbekend';\nconst fout = String((e.execution && e.execution.error && e.execution.error.message) || '').slice(0, 200);\nconst NL = String.fromCharCode(10);\nconst basis = '\\u26a0\\ufe0f De trading-coach heeft een fout (stap: ' + stap + '). De bewaking kan haperen. NinjaTrader blijft wel sluiten wat buiten het venster valt.';\nconst items = [{ json: { chatId: String(inst.chat_id), text: basis + NL + fout } }];\nif (inst.partner_chat_id) items.push({ json: { chatId: String(inst.partner_chat_id), text: basis } });\nreturn items;"
+   },
+   "id": "ae1a74c0-f8ea-4733-893e-37923e41a18c",
+   "name": "Maak foutmelding",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1552,
+    1504
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "eb627634-46dc-4fbf-a5cd-0fd522b9aab0",
+   "name": "Stuur foutmelding",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1776,
+    1504
+   ],
+   "credentials": {
+    "telegramApi": {
+     "id": "",
+     "name": "VERVANG: koppel je eigen telegramApi"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Bericht of knop van jou": {
+   "main": [
+    [
+     {
+      "node": "Normaliseer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Normaliseer": {
+   "main": [
+    [
+     {
+      "node": "Haal instellingen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal instellingen": {
+   "main": [
+    [
+     {
+      "node": "Haal dag vandaag",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal dag vandaag": {
+   "main": [
+    [
+     {
+      "node": "Haal alle dagen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal alle dagen": {
+   "main": [
+    [
+     {
+      "node": "Haal trades vandaag",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Beslis volgens regels": {
+   "main": [
+    [
+     {
+      "node": "Dag opslaan?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Trade opslaan?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Chat opslaan?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Was het een knop?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Welk toetsenbord?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Melding voor partner?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Maak dashboardrij",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Hartslag opslaan?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Uitleg opslaan?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Notitie opslaan?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Foto erbij?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dag opslaan?": {
+   "main": [
+    [
+     {
+      "node": "Sla dag op",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Trade opslaan?": {
+   "main": [
+    [
+     {
+      "node": "Sla trade op",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chat opslaan?": {
+   "main": [
+    [
+     {
+      "node": "Sla chat op",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Was het een knop?": {
+   "main": [
+    [
+     {
+      "node": "Bevestig knopdruk",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Welk toetsenbord?": {
+   "main": [
+    [
+     {
+      "node": "Stuur met menu",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Stuur setup-vraag",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Stuur herinnering",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Stuur reflectie-vraag",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Stuur trigger-keuze",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Stuur alleen tekst",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Melding voor partner?": {
+   "main": [
+    [
+     {
+      "node": "Meld aan partner",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "NinjaTrader-melding": {
+   "main": [
+    [
+     {
+      "node": "Normaliseer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Maak dashboardrij": {
+   "main": [
+    [
+     {
+      "node": "Log in dashboard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Status voor add-on": {
+   "main": [
+    [
+     {
+      "node": "Haal dag voor status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal dag voor status": {
+   "main": [
+    [
+     {
+      "node": "Bepaal lockout",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Elke minuut": {
+   "main": [
+    [
+     {
+      "node": "Normaliseer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal trades vandaag": {
+   "main": [
+    [
+     {
+      "node": "Haal uitleg-lijst",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal uitleg-lijst": {
+   "main": [
+    [
+     {
+      "node": "Beslis volgens regels",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Hartslag opslaan?": {
+   "main": [
+    [
+     {
+      "node": "Sla hartslag op",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Uitleg opslaan?": {
+   "main": [
+    [
+     {
+      "node": "Splits uitleg",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Splits uitleg": {
+   "main": [
+    [
+     {
+      "node": "Sla uitleg op",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log in dashboard": {
+   "main": [
+    [
+     {
+      "node": "Maak uitleg-rij",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Maak uitleg-rij": {
+   "main": [
+    [
+     {
+      "node": "Sla uitleg op",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Notitie opslaan?": {
+   "main": [
+    [
+     {
+      "node": "Zet uitleg in dashboard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Foto erbij?": {
+   "main": [
+    [
+     {
+      "node": "Haal foto op",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal foto op": {
+   "main": [
+    [
+     {
+      "node": "Upload foto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Upload foto": {
+   "main": [
+    [
+     {
+      "node": "Zet foto in dashboard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Zet foto in dashboard": {
+   "main": [
+    [
+     {
+      "node": "Partner kijkt mee?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Partner kijkt mee?": {
+   "main": [
+    [
+     {
+      "node": "Stuur foto aan partner",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Bij fout": {
+   "main": [
+    [
+     {
+      "node": "Haal instellingen voor fout",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Haal instellingen voor fout": {
+   "main": [
+    [
+     {
+      "node": "Maak foutmelding",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Maak foutmelding": {
+   "main": [
+    [
+     {
+      "node": "Stuur foutmelding",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "active": false
+}
