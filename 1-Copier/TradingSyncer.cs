@@ -832,7 +832,7 @@ namespace NinjaTrader.NinjaScript.AddOns
 				if (e.OrderState == OrderState.Rejected)
 				{
 					Account a = (Account)sender;
-					Meld(a.Name + ": order geweigerd (" + o.Name.Substring(Voorvoegsel.Length) + " " + (o.Instrument != null ? o.Instrument.FullName : "") + "). " + e.ErrorCode + " " + e.Comment);
+					Meld(a.Name + ": order geweigerd (" + o.Name.Substring(Voorvoegsel.Length) + " " + (o.Instrument != null ? o.Instrument.FullName : "") + "). " + e.Error + " " + e.Comment);
 				}
 			}
 			catch { }
