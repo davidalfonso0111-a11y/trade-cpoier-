@@ -6,6 +6,7 @@ import type { LivePos, Trade, TradeGroup } from "@/lib/types";
 import { Toggle } from "./ui/Toggle";
 import { SyncerInstellingen } from "./SyncerInstellingen";
 import { SyncerLive } from "./SyncerLive";
+import { Druppel } from "./ui/Vloei";
 import { LaadRijen } from "./ui/Laden";
 
 // Het syncer-paneel leest niets extra uit je database. Het kijkt naar je trades:
@@ -172,11 +173,12 @@ export function Syncer({ sy, groepen, trades, live, verberg, onKies }: {
       </section>
       {sy.fout ? <div className="melding melding-fout" role="alert">{sy.fout}</div> : null}
       <div className="seg" role="tablist" aria-label="Syncer" style={{ alignSelf: "flex-start" }}>
+        <Druppel actief={tab} />
         {([["live", "Accounts"], ["kopieen", "Kopieën"], ["instellingen", "Instellingen"]] as [Tab, string][]).map(([k, t]) => (
           <button type="button" role="tab" aria-selected={tab === k} key={k} className={"seg-knop" + (tab === k ? " aan" : "")} onClick={() => setTab(k)}>{t}</button>
         ))}
       </div>
-      {tab === "live" ? <SyncerLive trades={trades} live={live} status={sy.status} online={sy.online} master={sy.config.master} verberg={verberg} /> : null}
+      {tab === "live" ? <SyncerLive trades={trades} live={live} status={sy.status} online={sy.online} config={sy.config} accounts={accounts} verberg={verberg} /> : null}
       {tab === "instellingen" ? (
         sy.geladen
           ? <SyncerInstellingen opgeslagen={sy.config} accounts={accounts} instrumenten={instrumenten} geheim={sy.geheim} online={sy.online} gezien={sy.gezien} bewaar={sy.bewaar} />

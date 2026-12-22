@@ -1,6 +1,7 @@
 "use client";
 import { Canvas } from "@react-three/fiber";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { AgXToneMapping } from "three";
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useDevice } from "./device";
 import { startPointer } from "./pointer";
 
@@ -48,13 +49,13 @@ export function SceneShell({ children, camera, className, fixed, ariaLabel }: Pr
       {dev.ready && dev.webgl ? (
         <Grens fallback={leeg}>
           <Canvas
-            dpr={dev.low ? [1, 1.25] : [1, 1.75]}
+            dpr={dev.low ? [1, 1.6] : [1, 2]}
             frameloop={dev.reduced ? "demand" : zichtbaar && tabActief ? "always" : "never"}
             camera={{ position: camera?.position ?? [0, 0, 6], fov: camera?.fov ?? 45 }}
-            gl={{ antialias: !dev.low, alpha: true, powerPreference: "high-performance" }}
+            gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: AgXToneMapping, toneMappingExposure: 1.45 }}
             style={{ pointerEvents: fixed ? "none" : "auto", touchAction: "pan-y" }}
           >
-            {children}
+            <Suspense fallback={null}>{children}</Suspense>
           </Canvas>
         </Grens>
       ) : dev.ready ? leeg : null}

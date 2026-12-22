@@ -6,6 +6,7 @@ import { SceneShell } from "../three/SceneShell";
 import { Btn } from "../ui/Btn";
 import { Geld } from "../ui/Geld";
 import { Binnen } from "./Binnen";
+import { voorladen } from "./echt";
 import { Buiten, indeling } from "./Buiten";
 import type { Verdieping } from "./types";
 
@@ -22,6 +23,10 @@ export function Gebouw({ verdiepingen, verberg, onKies, onBinnen, compact = fals
   const [bordje, setBordje] = useState<{ naam: string; nr: number } | null>(null);
   const [over, setOver] = useState(-1);
   const bordjes = useRef<HTMLDivElement>(null);
+  const [geladen, setGeladen] = useState(false);
+  const klaar = useRef<(() => void) | null>(null);
+  const onKlaar = useCallback(() => { setGeladen(true); klaar.current?.(); klaar.current = null; }, []);
+  const totKlaar = () => Promise.race([new Promise<void>((r) => { klaar.current = r; }), wacht(15000)]);
   const [nu, setNu] = useState(-1);                         // -1 = ontvangst, daarna trade voor trade
   const bezig = useRef(false), leeft = useRef(true), hoek = useRef(0), slinger = useRef(0);
   const sleep = useRef<{ x: number; id: number; dx: number } | null>(null);
@@ -42,8 +47,8 @@ export function Gebouw({ verdiepingen, verberg, onKies, onBinnen, compact = fals
     if (!leeft.current) return;
     setBordje({ naam: v.naam, nr }); setDicht(true);
     await wacht(stil ? 0 : 680); if (!leeft.current) return;
-    setNu(-1); setBinnen(v.naam);
-    await wacht(stil ? 0 : 950); if (!leeft.current) return;   // de kamer krijgt tijd om klaar te staan achter de deuren
+    const kamerKlaar = totKlaar(); setNu(-1); setBinnen(v.naam);
+    await kamerKlaar; await wacht(stil ? 0 : 500); if (!leeft.current) return;   // de deuren gaan pas open als de kamer er staat
     setDicht(false); setBordje(null); bezig.current = false;
   }, [verdiepingen, onBinnen]);
 
@@ -51,20 +56,23 @@ export function Gebouw({ verdiepingen, verberg, onKies, onBinnen, compact = fals
     if (bezig.current) return;
     bezig.current = true; setDicht(true);
     await wacht(680); if (!leeft.current) return;
-    setBinnen(null); setSel(-1);
-    await wacht(450); if (!leeft.current) return;
+    const torenKlaar = totKlaar(); setBinnen(null); setSel(-1);
+    await torenKlaar; await wacht(350); if (!leeft.current) return;
     setDicht(false); bezig.current = false;
   }, []);
+
+  // binnenkant alvast ophalen, zodat de deuren meteen open kunnen
+  useEffect(() => { if (geladen && !compact) voorladen(); }, [geladen, compact]);
 
   // vanuit het overzicht op een account getikt: meteen naar die verdieping vliegen
   const gestart = useRef(false);
   useEffect(() => {
-    if (!start || gestart.current) return;
+    if (!start || gestart.current || !geladen) return;
     const i = verdiepingen.findIndex((v) => v.naam === start);
     if (i < 0) return;
     const t = setTimeout(() => { gestart.current = true; naarBinnen(i); }, 700);
     return () => clearTimeout(t);
-  }, [start, verdiepingen, naarBinnen]);
+  }, [start, verdiepingen, naarBinnen, geladen]);
 
   const stap = useCallback((d: number) => setNu((n) => Math.max(-1, Math.min(aantal - 1, n + d))), [aantal]);
   // komt er live een trade bij, dan blijf je bij de trade staan waar je naar kijkt
@@ -104,18 +112,20 @@ export function Gebouw({ verdiepingen, verberg, onKies, onBinnen, compact = fals
   return (
     <div className="gebouw" {...slepen}>
       <SceneShell className="scene" camera={{ position: [15, 3, 21], fov: compact ? 36 : 42 }} ariaLabel={kamer ? `Verdieping van ${kamer.naam} met ${aantal} trades` : "Glazen toren, elk account is een verdieping"}>
-        <color attach="background" args={["#07152b"]} />
+        <color attach="background" args={["#050b15"]} />
         {kamer
-          ? <Binnen key={kamer.naam} verdieping={kamer} verberg={verberg} nu={nu} onNaar={setNu} onKies={onKies} slinger={slinger} />
-          : <Buiten verdiepingen={verdiepingen} sel={sel} onPick={naarBinnen} compact={compact} hoek={hoek} over={over} setOver={setOver} bordjes={bordjes} />}
-        <Gloed sterkte={0.55} />
+          ? <Binnen key={kamer.naam} verdieping={kamer} verberg={verberg} nu={nu} onNaar={setNu} onKies={onKies} slinger={slinger} onKlaar={onKlaar} />
+          : <Buiten verdiepingen={verdiepingen} sel={sel} onPick={naarBinnen} compact={compact} hoek={hoek} over={over} setOver={setOver} bordjes={bordjes} onKlaar={onKlaar} />}
+        <Gloed />
       </SceneShell>
+
+      <div className={"gebouw-laden" + (geladen ? " klaar" : "")} aria-hidden="true"><span /></div>
 
       {!kamer ? (
         <div className={"bordjes" + (sel >= 0 ? " weg" : "")} ref={bordjes}>
           {verdiepingen.map((v, i) => { const nr = indeling(verdiepingen.length).eerste + i; return (
             <button key={v.naam} className="bordje" title={v.naam} onClick={() => naarBinnen(i)} onPointerEnter={() => setOver(nr)} onPointerLeave={() => setOver(-1)}>
-              <span className={"verdieping-label" + (over === nr ? " over" : "")}>{kortAccount(v.naam)}<Geld cent={v.pnl} verberg={verberg} rond /></span>
+              <span className={"verdieping-label" + (over === nr ? " over" : "")}>{kortAccount(v.naam)}<Geld cent={v.pnl} verberg={verberg} /></span>
             </button>
           ); })}
         </div>
@@ -127,7 +137,7 @@ export function Gebouw({ verdiepingen, verberg, onKies, onBinnen, compact = fals
         <>
           <div className="binnen-kop">
             <Btn onClick={naarBuiten}>Verlaat verdieping</Btn>
-            <div className="glass binnen-stand"><small title={kamer.naam}>{kortAccount(kamer.naam)}</small><strong><Geld cent={kamer.pnl} verberg={verberg} rond /></strong><small>{aantal} {aantal === 1 ? "trade" : "trades"}, TP {kamer.tp}, SL {kamer.sl}</small></div>
+            <div className="glass binnen-stand"><small title={kamer.naam}>{kortAccount(kamer.naam)}</small><strong><Geld cent={kamer.pnl} verberg={verberg} /></strong><small>{aantal} {aantal === 1 ? "trade" : "trades"}, TP {kamer.tp}, SL {kamer.sl}</small></div>
           </div>
           <div className="glass binnen-voet">
             <button className="rond" onClick={() => stap(-1)} disabled={nu < 0} aria-label="Vorige"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>

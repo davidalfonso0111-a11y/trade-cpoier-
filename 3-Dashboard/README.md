@@ -1,15 +1,16 @@
-# Goudboek
+# DALFON Trading
 
-Een trading-dashboard in glas en goud: je winst als 3D-hologram, live trades, een coach die op elke trade reageert, Jarvis die tegen je praat en deelbare kaartjes voor social media.
+Een trading-dashboard in vloeibaar glas: live bedragen, een gebouw waar elk account zijn eigen verdieping heeft, je trade-syncer, een coach en Jarvis.
 
 Zonder instellingen draait het meteen in **demo-modus** met voorbeeldgegevens. Zo zie je hoe het werkt voordat je iets koppelt.
 
 ## Wat zit erin
 
-- **Hologram:** je winstcurve als 3D-landschap met gloed, datapilaren per dag en een filmische camera-opening.
-- **Jarvis:** tik op de reactor. Jarvis begroet je, vat je accounts, contracten en dag samen en luistert daarna naar je stem. Na elke trade zegt hij vanzelf iets. Werkt in Chrome en Edge.
+- **Gebouw:** elk account is een verdieping. Tik erop, de deuren gaan open en je loopt langs al je trades. Beeld en licht komen uit Blender (zie `blender/`).
+- **Jarvis:** druk op de knop, stel je vraag en je krijgt antwoord. Hij zegt nooit iets uit zichzelf en luistert alleen nadat je drukt. Praten werkt in Chrome, Edge en Safari; typen kan altijd.
+- **Syncer:** status van de copier, stand per account, kopieën en instellingen.
 - **Coach-chat:** reageert na elke TP, BE of SL en tijdens een lopende trade. Je kunt hem ook vragen stellen.
-- **Live:** nieuwe trades vallen als blokje binnen zonder te verversen. Klik op een blokje en de camera vliegt erheen.
+- **Live:** bedragen rollen naar hun nieuwe waarde en nieuwe trades komen vanzelf binnen, zonder te verversen.
 - **Kaartjes:** maak per dag een afbeelding voor Instagram, TikTok of X. Kies welke accounts erop staan, toon of verberg bedragen en accountnamen, en kies post, story of vierkant.
 - **Copier-proof:** dezelfde trade op meerdere accounts telt als één trade.
 - **Eerlijk logboek:** automatisch gelogde trades kun je niet wijzigen of wissen, alleen een notitie en screenshots toevoegen.
@@ -35,7 +36,6 @@ Op je eigen pc testen kan ook: kopieer `.env.example` naar `.env.local`, vul het
 ### 3. Slimme coach en Jarvis (optioneel)
 Zonder AI-sleutel geven coach en Jarvis vaste, passende antwoorden. Voor echte gesprekken zet je in Vercel `ANTHROPIC_API_KEY` (te maken op console.anthropic.com). Die sleutel blijft op de server en komt nooit in de browser. De AI werkt alleen voor ingelogde gebruikers.
 
-Zet `NEXT_PUBLIC_USER_NAME` op je voornaam, dan begroet Jarvis je bij naam.
 
 ### 4. Trades automatisch binnenkrijgen
 Het dashboard leest de tabel `trades`. Je eigen n8n-workflow (of een ander systeem) schrijft daar elke gesloten trade in met de **service role key** en `source = 'auto'`. Gebruik die sleutel alleen in n8n, nooit in het dashboard.
@@ -48,7 +48,7 @@ Voor de **lopende trade** (live open resultaat) schrijf je naar `live_positions`
 Alles staat in de omgevingsvariabelen (zie `.env.example`): naam van de app, je naam, naam van de assistent, maximaal aantal trades per dag, maximaal dagverlies, munt en taal.
 
 ## Belangrijk
-- Goudboek is een logboek, geen financieel advies. De coach geeft nooit koop- of verkoopadvies.
+- DALFON Trading is een logboek, geen financieel advies. De coach geeft nooit koop- of verkoopadvies.
 - Controleer de regels van je prop firm voor je een trade copier of bot gebruikt. Bij Tradeify mag kopiëren alleen tussen je eigen accounts, in dezelfde richting.
 - Jarvis gebruikt de spraakfuncties van je browser. Bij de eerste keer vraagt de browser om de microfoon toe te staan.
 

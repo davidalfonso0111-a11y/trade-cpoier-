@@ -1,0 +1,10 @@
+Meubels, planten en auto in het gebouw (vereenvoudigd, andere stof en kleuren):
+GlamVelvetSofa - (c) 2021 Wayfair, LLC, Eric Chadwick - CC BY 4.0
+SpecularSilkPouf - (c) 2023 Wayfair, LLC, Eric Chadwick - CC BY 4.0
+DiffuseTransmissionPlant - (c) 2024 Darmstadt Graphics Group GmbH, Eric Chadwick - CC BY 4.0, naar Rico Cilliers (CC0)
+CarConcept - (c) 2024 Darmstadt Graphics Group GmbH, Eric Chadwick - CC BY 4.0
+SheenChair, GlassVaseFlowers - CC0
+Bron: github.com/KhronosGroup/glTF-Sample-Assets. Licentie: creativecommons.org/licenses/by/4.0
+Bomen en struiken: ez-tree van Daniel Greenheck (MIT). Houtstructuur: voorbeeldtextuur uit three.js (MIT).
+De ruimtes, toren, stad, marmer en het licht zijn eigen werk, gemaakt met Blender Cycles.
+Lettertype Red Hat Display (SIL Open Font License 1.1), via @fontsource-variable.

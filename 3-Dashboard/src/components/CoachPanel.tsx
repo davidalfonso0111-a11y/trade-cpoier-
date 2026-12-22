@@ -18,7 +18,7 @@ export function LiveKaart({ p, verberg }: { p: LivePos; verberg: boolean }) {
       <div className="live-rij">
         <span>{p.direction === "long" ? "Long" : "Short"} {p.contracts}× {p.instrument}</span>
         <strong className={"live-bedrag " + kl}>
-          {verberg ? "••••" : <CountUp waarde={p.unrealized_cents} duur={600} formaat={(v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtMoney(Math.abs(Math.round(v)), false, false)} />}
+          {verberg ? "••••" : <CountUp waarde={p.unrealized_cents} duur={600} formaat={(v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtMoney(Math.abs(Math.round(v)))} />}
         </strong>
       </div>
     </div>

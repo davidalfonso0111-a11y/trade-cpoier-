@@ -98,13 +98,9 @@ export function SyncerInstellingen({ opgeslagen, accounts, instrumenten, geheim,
 
   return (
     <div className="syncer-inst">
-      <div className={"syncer-modus " + (concept.testmodus ? "test" : "live")} role="status">
-        {concept.testmodus
-          ? <><strong>Testmodus</strong><span>De copier doet alleen alsof en schrijft in zijn log wat hij zou doen. Er gaan geen echte orders naar je volgers.</span></>
-          : <><strong>Echte orders</strong><span>De copier plaatst echte orders op je volgers zodra je op het hoofdaccount tradet.</span></>}
-      </div>
+      {!concept.testmodus ? <div className="syncer-modus live" role="status"><strong>Echte orders</strong><span>De copier plaatst echte orders op je volgers zodra je op het hoofdaccount tradet.</span></div> : null}
 
-      <Toggle label="Testmodus" hint={concept.testmodus ? "Aan: er wordt niets echt gekopieerd" : "Uit: echte orders op je volgers"} aan={concept.testmodus}
+      <Toggle label="Testmodus" hint={concept.testmodus ? "Aan: de copier doet alsof en stuurt geen echte orders naar je volgers" : "Uit: echte orders op je volgers"} aan={concept.testmodus}
         onChange={(v) => { setMelding(null); setConcept((c) => ({ ...c, testmodus: v })); }} />
 
       <section className="vak"><h3>Hoofdaccount</h3>
@@ -171,7 +167,7 @@ export function SyncerInstellingen({ opgeslagen, accounts, instrumenten, geheim,
           </div>
         </div>
       ) : (
-        <div className="syncer-knoppen syncer-opslaan">
+        <div className={"syncer-knoppen syncer-opslaan" + (vuil || bezig ? "" : " weg")} inert={!vuil && !bezig}>
           <Btn soort="hoofd" disabled={!vuil || bezig} onClick={() => opslaan(false)}>{bezig ? "Bezig..." : "Opslaan"}</Btn>
           <Btn soort="stil" disabled={!vuil || bezig} onClick={() => { setConcept(opgeslagen); setMelding(null); }}>Ongedaan maken</Btn>
           {vuil ? <span className="zacht">Nog niet opgeslagen</span> : null}

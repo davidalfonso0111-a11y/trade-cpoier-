@@ -4,8 +4,8 @@ import { fmtSigned } from "@/lib/format";
 import { CountUp } from "./CountUp";
 
 // Eén levend bedrag: rolt naar zijn nieuwe waarde en licht groen of rood op als het verandert.
-export function Geld({ cent, verberg = false, rond = false, neutraal = false, className = "" }: {
-  cent: number; verberg?: boolean; rond?: boolean; neutraal?: boolean; className?: string;
+export function Geld({ cent, verberg = false, neutraal = false, className = "" }: {
+  cent: number; verberg?: boolean; neutraal?: boolean; className?: string;
 }) {
   const vorige = useRef(cent);
   const [puls, setPuls] = useState<{ r: "op" | "neer"; n: number } | null>(null);
@@ -20,7 +20,7 @@ export function Geld({ cent, verberg = false, rond = false, neutraal = false, cl
   const stijl = puls && !verberg ? { animationName: (puls.r === "op" ? "geldOp" : "geldNeer") + (puls.n % 2 ? "" : "2") } : undefined;
   return (
     <span className={`geld ${kleur} ${puls && !verberg ? puls.r : ""} ${className}`} style={stijl}>
-      {verberg ? "••••" : <CountUp waarde={cent} formaat={(v) => fmtSigned(rond ? Math.round(v / 100) * 100 : Math.round(v), false, rond)} />}
+      {verberg ? "••••" : <CountUp waarde={cent} formaat={(v) => fmtSigned(Math.round(v))} />}
     </span>
   );
 }

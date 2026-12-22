@@ -37,7 +37,7 @@ export function Calendar({ dagen, verberg, opDag }: { dagen: DayPoint[]; verberg
               className={"cel" + (datum === vandaag ? " vandaag" : "") + (p ? " heeft" : "")}
               aria-label={p ? `${datum}: ${fmtSigned(p.pnl, verberg)}` : datum}>
               <span className="cel-nr">{n}</span>
-              {p ? <span className="cel-bedrag">{verberg ? "•" : fmtSigned(p.pnl, false, true).replace("$", "").replace("US", "")}</span> : null}
+              {p ? <span className="cel-bedrag">{verberg ? "•" : fmtSigned(p.pnl, false).replace(/[$€\sUS]/g, "")}</span> : null}
             </button>
           );
         })}

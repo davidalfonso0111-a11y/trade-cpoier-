@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/red-hat-display";
 import "./globals.css";
 
 const naam = process.env.NEXT_PUBLIC_APP_NAME || "DALFON Trading";

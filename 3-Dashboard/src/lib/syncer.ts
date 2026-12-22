@@ -103,7 +103,7 @@ export function useSyncer(uid: string, actief: boolean) {
     return () => { clearInterval(poll); clearInterval(klok); if (kanaal) sb.removeChannel(kanaal); };
   }, [actief, laad, pas]);
 
-  // ----- demo: een voorbeeld-copier die meebeweegt -----
+  // ----- demo: een voorbeeld-copier die meebeweegt; het laatste account is met opzet niet gekoppeld -----
   useEffect(() => {
     if (!DEMO) return;
     setGeheim("DEMO-GEHEIM-KOMT-NA-HET-KOPPELEN-VAN-JE-DATABASE");
@@ -121,7 +121,7 @@ export function useSyncer(uid: string, actief: boolean) {
       if (!open && ticks % 10 === 4) open = true;
       if (open && ticks % 10 === 0) { open = false; stand.forEach((x) => { x.r += x.u; x.u = 0; x.p = 0; }); }
       if (open) stand.forEach((x) => { x.u = Math.round(x.u + (r() - 0.46) * 5000 * x.maat); x.p = Math.max(1, Math.round(2 * x.maat)); });
-      setStatus({ v: 1, test: true, master: DEMO_ACCOUNTS[0].naam, master_ok: true, volgers: DEMO_ACCOUNTS.length - 1, meldingen: 0, laatste: "", rek: stand.map((x) => ({ n: x.n, r: x.r, u: x.u, p: x.p })) });
+      setStatus({ v: 1, test: true, master: DEMO_ACCOUNTS[0].naam, master_ok: true, volgers: DEMO_ACCOUNTS.length - 1, meldingen: 0, laatste: "", rek: stand.slice(0, -1).map((x) => ({ n: x.n, r: x.r, u: x.u, p: x.p })) });
       setGezien(new Date().toISOString());
       setNu(Date.now());
     }, 2000);

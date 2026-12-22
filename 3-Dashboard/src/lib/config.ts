@@ -9,3 +9,7 @@ export const MAX_DAILY_LOSS_USD = Number(process.env.NEXT_PUBLIC_MAX_DAILY_LOSS 
 // Naam waarmee Jarvis je begroet.
 export const USER_NAME = process.env.NEXT_PUBLIC_USER_NAME || "";
 export const ASSISTANT_NAME = process.env.NEXT_PUBLIC_ASSISTANT_NAME || "Jarvis";
+
+// Lettertype voor tekeningen (kaartjes en schermen in het gebouw). Zelfde als --kop en --sans in globals.css.
+export const LETTER = '"Red Hat Display Variable", system-ui, sans-serif';
+export const LETTER_KOP = LETTER;

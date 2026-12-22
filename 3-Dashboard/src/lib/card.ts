@@ -1,4 +1,4 @@
-import { CURRENCY, LOCALE } from "./config";
+import { CURRENCY, LETTER, LETTER_KOP, LOCALE } from "./config";
 
 export type Formaat = "post" | "story" | "vierkant";
 export type Thema = "dalfon" | "ijs";
@@ -30,20 +30,20 @@ const PAL = {
   ijs:    { bg1: "#2a5b94", bg2: "#0b1f3d", glow: "rgba(220,245,255,.28)", lijn: "rgba(220,240,255,.38)", hoofd: ["#ffffff", "#e6f7ff", "#a9d8ff"], tekst: "#ffffff", zacht: "#bcd6ec", plus: "#6ff0a8", min: "#ffa3a3", nul: "#cfdeec" },
 } as const;
 
-const SERIF = '"Hanken Grotesk Variable", system-ui, sans-serif';
-const SANS = '"Hanken Grotesk Variable", system-ui, sans-serif';
+const SERIF = LETTER_KOP;
+const SANS = LETTER;
 
 export async function laadLetters() {
   try {
     await Promise.all([
-      document.fonts.load(`300 80px ${SERIF}`), document.fonts.load(`400 40px ${SERIF}`),
+      document.fonts.load(`900 80px ${SERIF}`), document.fonts.load(`900 40px ${SERIF}`),
       document.fonts.load(`500 30px ${SANS}`), document.fonts.load(`700 30px ${SANS}`),
     ]);
   } catch { /* de systeemletter springt dan in */ }
 }
 
 function geld(cent: number, teken: boolean): string {
-  const f = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(Math.abs(cent) / 100);
+  const f = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(cent) / 100);
   if (!teken) return f;
   return (cent > 0 ? "+" : cent < 0 ? "−" : "") + f;
 }
@@ -113,7 +113,7 @@ export function tekenKaart(canvas: HTMLCanvasElement, o: KaartOpties) {
 
   // ----- kop -----
   c.textBaseline = "alphabetic";
-  c.fillStyle = p.tekst; c.font = `600 44px ${SERIF}`; c.textAlign = "left";
+  c.fillStyle = p.tekst; c.font = `900 44px ${SERIF}`; c.textAlign = "left";
   c.fillText(o.appNaam, pad, 158);
   c.fillStyle = p.zacht; c.font = `500 26px ${SANS}`; c.textAlign = "right";
   c.fillText(datumTekst(o.datum), W - pad, 156);
@@ -129,7 +129,7 @@ export function tekenKaart(canvas: HTMLCanvasElement, o: KaartOpties) {
   const heldTekst = o.toonBedragen ? geld(totaal, true) : totaal > 0 ? "Groene dag" : totaal < 0 ? "Rode dag" : "Neutrale dag";
   let maat = o.toonBedragen ? 168 : 132;
   c.textAlign = "left";
-  do { c.font = `300 ${maat}px ${SERIF}`; maat -= 4; } while (c.measureText(heldTekst).width > inner && maat > 60);
+  do { c.font = `900 ${maat}px ${SERIF}`; maat -= 4; } while (c.measureText(heldTekst).width > inner && maat > 60);
   if (totaal >= 0) {
     const g = c.createLinearGradient(0, heldY - 140, 0, heldY + 10);
     g.addColorStop(0, p.hoofd[0]); g.addColorStop(0.55, p.hoofd[1]); g.addColorStop(1, p.hoofd[2]);
@@ -184,7 +184,7 @@ export function tekenKaart(canvas: HTMLCanvasElement, o: KaartOpties) {
     c.fillText(pasTekstAan(c, naam, naamMax), pad + 52, ry + (rijH - 14) / 2 + 12);
     c.textAlign = "right";
     if (o.toonBedragen) {
-      c.fillStyle = kl; c.font = `600 40px ${SERIF}`;
+      c.fillStyle = kl; c.font = `900 40px ${SERIF}`;
       c.fillText(geld(rij.pnl, true), pad + inner - 30, ry + (rijH - 14) / 2 + 14);
     } else {
       c.font = `700 28px ${SANS}`; c.fillStyle = kl;

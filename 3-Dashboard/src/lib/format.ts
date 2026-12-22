@@ -1,16 +1,16 @@
 import { CURRENCY, LOCALE } from "./config";
 
-const money = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 });
-const moneyRound = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function fmtMoney(cents: number, hide = false, round = false): string {
+// Alle bedragen altijd met twee cijfers na de komma.
+export function fmtMoney(cents: number, hide = false): string {
   if (hide) return "••••";
-  return (round ? moneyRound : money).format(cents / 100);
+  return money.format(cents / 100);
 }
 
-export function fmtSigned(cents: number, hide = false, round = false): string {
+export function fmtSigned(cents: number, hide = false): string {
   if (hide) return "••••";
-  const s = fmtMoney(Math.abs(cents), false, round);
+  const s = fmtMoney(Math.abs(cents));
   return cents > 0 ? "+" + s : cents < 0 ? "−" + s : s;
 }
 
