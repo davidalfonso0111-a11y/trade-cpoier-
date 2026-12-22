@@ -14,7 +14,8 @@ let cache: DeviceInfo | null = null;
 // Eén keer meten voor de hele pagina. (Elke meting die een WebGL-context opent, kost een van de beperkte contexten.)
 function meet(): DeviceInfo {
   const nav = navigator as Navigator & { deviceMemory?: number };
-  const low = window.innerWidth < 820 || (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+  const wens = new URLSearchParams(location.search).get("kwaliteit");   // ?kwaliteit=hoog of laag
+  const low = wens ? wens === "laag" : window.innerWidth < 820 || (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let webgl = true;
   try {

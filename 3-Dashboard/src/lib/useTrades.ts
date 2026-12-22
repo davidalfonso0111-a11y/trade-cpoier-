@@ -19,6 +19,8 @@ export function useTrades({ actief, onNieuw, onLive }: Opties) {
   const [live, setLive] = useState<LivePos[]>([]);
   const [status, setStatus] = useState<Verbinding>(DEMO ? "demo" : "laden");
   const [fout, setFout] = useState<string | null>(null);
+  const [geladen, setGeladen] = useState(DEMO);
+  const [bezig, setBezig] = useState(false);
   const eerste = useRef(true);
   const cbNieuw = useRef(onNieuw);
   const cbLive = useRef(onLive);
@@ -29,13 +31,16 @@ export function useTrades({ actief, onNieuw, onLive }: Opties) {
   const laad = useCallback(async () => {
     const sb = getSupabase();
     if (!sb) return;
+    setBezig(true);
     const { data, error } = await sb.from("trades").select("*")
       .order("trade_date", { ascending: false }).order("created_at", { ascending: false }).limit(3000);
-    if (error) { setFout("Trades laden mislukt: " + error.message); return; }
+    setBezig(false);
+    if (error) { setFout("Trades laden mislukt: " + error.message); setGeladen(true); return; }
     setFout(null);
     setTrades((data ?? []) as Trade[]);
     const l = await sb.from("live_positions").select("*");
     if (!l.error) setLive((l.data ?? []) as LivePos[]);
+    setGeladen(true);
   }, []);
 
   // ----- echte database + live updates -----
@@ -75,9 +80,12 @@ export function useTrades({ actief, onNieuw, onLive }: Opties) {
       })
       .subscribe((s) => { if (!weg) setStatus(s === "SUBSCRIBED" ? "live" : s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED" ? "offline" : "laden"); });
 
-    // vangnet: valt de live-verbinding weg, dan verversen we elke minuut
-    const poll = setInterval(() => { if (document.visibilityState === "visible") laad(); }, 60000);
-    return () => { weg = true; clearInterval(poll); if (kanaal) sb.removeChannel(kanaal); };
+    // vangnet: elke 20 seconden stil bijwerken, en meteen als je terugkomt of weer internet hebt.
+    const stil = () => { if (document.visibilityState === "visible") laad(); };
+    const poll = setInterval(stil, 20000);
+    document.addEventListener("visibilitychange", stil);
+    window.addEventListener("online", stil);
+    return () => { weg = true; clearInterval(poll); document.removeEventListener("visibilitychange", stil); window.removeEventListener("online", stil); if (kanaal) sb.removeChannel(kanaal); };
   }, [actief, laad]);
 
   // ----- demo: een levend voorbeeld zonder database -----
@@ -142,5 +150,5 @@ export function useTrades({ actief, onNieuw, onLive }: Opties) {
     return error ? error.message : null;
   }, []);
 
-  return { trades, live, status, fout, voegToe, zetNotitie, verwijder, ververs: laad, vandaag: todayStr() };
+  return { trades, live, status, geladen, bezig, fout, voegToe, zetNotitie, verwijder, ververs: laad, vandaag: todayStr() };
 }

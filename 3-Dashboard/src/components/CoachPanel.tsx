@@ -18,7 +18,7 @@ export function LiveKaart({ p, verberg }: { p: LivePos; verberg: boolean }) {
       <div className="live-rij">
         <span>{p.direction === "long" ? "Long" : "Short"} {p.contracts}× {p.instrument}</span>
         <strong className={"live-bedrag " + kl}>
-          {verberg ? "••••" : <CountUp waarde={p.unrealized_cents} duur={600} formaat={(v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtMoney(Math.abs(Math.round(v)), false, false)} />}
+          {verberg ? "••••" : <CountUp waarde={p.unrealized_cents} duur={600} formaat={(v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtMoney(Math.abs(Math.round(v)))} />}
         </strong>
       </div>
     </div>
@@ -56,7 +56,7 @@ export function CoachPanel({ berichten, bezig, live, verberg, verstuur }: {
       </div>
       <form className="coach-invoer" onSubmit={(e) => { e.preventDefault(); zend(tekst); }}>
         <input value={tekst} maxLength={1000} onChange={(e) => setTekst(e.target.value)} placeholder="Vraag iets aan je coach" aria-label="Bericht aan je coach" />
-        <Btn soort="goud" type="submit" disabled={bezig || !tekst.trim()}>Stuur</Btn>
+        <Btn soort="hoofd" type="submit" disabled={bezig || !tekst.trim()}>Stuur</Btn>
       </form>
     </section>
   );

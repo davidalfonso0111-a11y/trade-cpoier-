@@ -98,23 +98,21 @@ export function SyncerInstellingen({ opgeslagen, accounts, instrumenten, geheim,
 
   return (
     <div className="syncer-inst">
-      <div className={"syncer-modus " + (concept.testmodus ? "test" : "live")} role="status">
-        {concept.testmodus
-          ? <><strong>Testmodus</strong><span>De copier doet alleen alsof en schrijft in zijn log wat hij zou doen. Er gaan geen echte orders naar je volgers.</span></>
-          : <><strong>Echte orders</strong><span>De copier plaatst echte orders op je volgers zodra je op het hoofdaccount tradet.</span></>}
-      </div>
+      {!concept.testmodus ? <div className="syncer-modus live" role="status"><strong>Echte orders</strong><span>De copier plaatst echte orders op je volgers zodra je op het hoofdaccount tradet.</span></div> : null}
 
-      <Toggle label="Testmodus" hint={concept.testmodus ? "Aan: er wordt niets echt gekopieerd" : "Uit: echte orders op je volgers"} aan={concept.testmodus}
+      <Toggle label="Testmodus" hint={concept.testmodus ? "Aan: de copier doet alsof en stuurt geen echte orders naar je volgers" : "Uit: echte orders op je volgers"} aan={concept.testmodus}
         onChange={(v) => { setMelding(null); setConcept((c) => ({ ...c, testmodus: v })); }} />
 
-      <h3 className="syncer-sub">Hoofdaccount</h3>
+      <section className="vak"><h3>Hoofdaccount</h3>
+      <p className="zacht">Op dit account trade je zelf. De rest volgt.</p>
       <div className="chips">
         {accounts.length ? accounts.map((a) => (
           <button type="button" key={a} className={"chip" + (concept.master === a ? " aan" : "")} onClick={() => kiesMaster(a)}>{a}</button>
         )) : <span className="zacht">Er zijn nog geen accounts bekend. Zodra er trades zijn, verschijnen ze hier.</span>}
       </div>
 
-      <h3 className="syncer-sub">Afronden van aantallen</h3>
+      </section>
+      <section className="vak"><h3>Afronden van aantallen</h3>
       <div className="chips">
         {(["dichtbij", "omlaag", "omhoog"] as const).map((a) => (
           <button type="button" key={a} className={"chip" + (concept.afronden === a ? " aan" : "")} onClick={() => { setMelding(null); setConcept((c) => ({ ...c, afronden: a })); }}>
@@ -123,7 +121,8 @@ export function SyncerInstellingen({ opgeslagen, accounts, instrumenten, geheim,
         ))}
       </div>
 
-      <h3 className="syncer-sub">Volgers</h3>
+      </section>
+      <section className="vak"><h3>Volgers</h3>
       {concept.master === "" ? <p className="zacht">Kies eerst je hoofdaccount.</p> : null}
       <div className="syncer-volgers">
         {volgerKaarten.map((v) => (
@@ -156,6 +155,8 @@ export function SyncerInstellingen({ opgeslagen, accounts, instrumenten, geheim,
         {!volgerKaarten.length && concept.master ? <p className="zacht">Geen andere accounts gevonden. Accounts verschijnen hier zodra er trades van zijn.</p> : null}
       </div>
 
+      </section>
+
       {vraagLive ? (
         <div className="syncer-bevestig" role="alertdialog" aria-label="Echte orders aanzetten">
           <strong>Echte orders aanzetten?</strong>
@@ -166,15 +167,15 @@ export function SyncerInstellingen({ opgeslagen, accounts, instrumenten, geheim,
           </div>
         </div>
       ) : (
-        <div className="syncer-knoppen syncer-opslaan">
-          <Btn soort="goud" disabled={!vuil || bezig} onClick={() => opslaan(false)}>{bezig ? "Bezig..." : "Opslaan"}</Btn>
+        <div className={"syncer-knoppen syncer-opslaan" + (vuil || bezig ? "" : " weg")} inert={!vuil && !bezig}>
+          <Btn soort="hoofd" disabled={!vuil || bezig} onClick={() => opslaan(false)}>{bezig ? "Bezig..." : "Opslaan"}</Btn>
           <Btn soort="stil" disabled={!vuil || bezig} onClick={() => { setConcept(opgeslagen); setMelding(null); }}>Ongedaan maken</Btn>
           {vuil ? <span className="zacht">Nog niet opgeslagen</span> : null}
         </div>
       )}
       {melding ? <div className={"melding " + (melding.soort === "ok" ? "melding-ok" : "melding-fout")} role="status">{melding.tekst}</div> : null}
 
-      <h3 className="syncer-sub">Koppel de copier</h3>
+      <section className="vak"><h3>Koppel de copier</h3>
       <p className="zacht">Zet deze drie regels in het configbestand van de copier op je VPS (<code>TradingSyncer.config.txt</code>) en haal het # ervoor weg. Daarna volgt de copier dit scherm.</p>
       <pre className="syncer-code" aria-label="Regels voor het configbestand">{toonGeheim ? configTekst : configTekst.replace(/(dashboard_geheim=).+/, "$1••••••••••••••••")}</pre>
       <div className="syncer-knoppen">
@@ -183,6 +184,7 @@ export function SyncerInstellingen({ opgeslagen, accounts, instrumenten, geheim,
         <span className={"syncer-pil " + (online ? "ok" : "uit")}>{online ? "Copier is verbonden" : gezien ? "Copier is offline" : "Nog niet gekoppeld"}</span>
       </div>
       <p className="zacht klein-tekst">Houd de code privé. Wie hem heeft kan jouw instellingen lezen. De copier kan niets wijzigen in je database behalve zijn eigen status.</p>
+      </section>
     </div>
   );
 }
